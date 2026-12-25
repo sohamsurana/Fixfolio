@@ -68,6 +68,8 @@ test("sign up, confirm email, log out, log in and reset the password", async ({ 
   await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
 
   await page.getByRole("link", { name: "Forgot password?" }).click();
+  // The login page has an "Email address" field too, so wait for the new page.
+  await expect(page).toHaveURL(/\/forgot-password$/);
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByText("a reset link is on its way")).toBeVisible();
