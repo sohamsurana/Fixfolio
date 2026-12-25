@@ -8,14 +8,16 @@ Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Supabase (databa
 
 ## What works today
 
-Fixfolio is built in seven phases. This is **phase 1**.
+Fixfolio is built in seven phases. **Phases 1 and 2** are done.
 
-- Public pages: home, features, how it works, pricing, about, contact, privacy, terms
-- Sign-up with email confirmation, login, logout and password reset
+- Public pages, sign-up with email confirmation, login, logout and password reset
 - The full database, with access rules that keep each household's data separate
-- An empty dashboard that only signed-in people can open
+- A three-step setup for new accounts, and a profile page to correct those details later
+- Assets: add, edit, delete, search, filter and sort, with a photo, a bill and warranty dates
+- A page for each asset with six tabs: overview, service history, documents, warranty, maintenance and resale
+- A dashboard with totals, warranties about to end, recent activity and spending charts, all worked out from saved records
 
-Adding appliances, uploading bills, reminders, bill scanning, technicians, resale reports and payments come in later phases. The site marks them "Coming soon"; `src/config/features.ts` holds the switches.
+Adding service records and reminders, bill scanning, technicians, resale links and payments come in later phases. Until then the app marks them "Coming soon", and charts that need service records say so instead of showing made-up numbers. `src/config/features.ts` holds the switches for the public pages.
 
 ## Run it on your computer
 
@@ -42,7 +44,7 @@ npm run db:reset    # rebuilds the database and adds a demo account
 npm run dev
 ```
 
-- Demo account: `demo@fixfolio.test` / `fixfolio-demo-1` (local only)
+- Demo account: `demo@fixfolio.test` / `fixfolio-demo-1` (local only), with five made-up assets
 - Emails the app sends: <http://127.0.0.1:54324>
 - Database browser: <http://127.0.0.1:54323>
 
@@ -104,7 +106,7 @@ These variables are built into the site, so redeploy after changing one. Vercel'
 | `src/i18n/en.ts` | All interface text, ready for a Hindi version |
 | `src/config` | Prices, plan limits, categories and feature switches |
 | `src/content/legal.ts` | Privacy policy and terms |
-| `src/lib` | Login rules, Supabase clients, Indian number and date formats |
+| `src/lib` | Login, asset and dashboard rules, Supabase clients, Indian number and date formats |
 | `supabase` | Migrations, email templates, local settings and demo data |
 | `docs` | [Database and access rules](docs/database.md), [server routes](docs/api.md) |
 
@@ -113,3 +115,6 @@ These variables are built into the site, so redeploy after changing one. Vercel'
 - The privacy policy and terms are drafts. Have a lawyer review them before launch.
 - Contact form messages are saved in the `contact_messages` table. Read them in the Supabase table editor; nothing is emailed yet.
 - The interface is in English only.
+- Date boxes follow the language set in the browser, so some show MM/DD/YYYY while typing. Saved dates always appear as DD/MM/YYYY.
+- The free plan's limits (10 assets, 100 MB) are shown on the pricing page but not enforced until phase 6.
+- If someone uploads a file and closes the page before saving, the file stays in private storage, unused.
