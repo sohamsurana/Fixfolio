@@ -1,4 +1,5 @@
 import { PASSWORD_MIN_LENGTH } from "@/lib/auth/validation";
+import { enApp } from "./en-app";
 
 /** All interface text, in one place. To add Hindi, write hi.ts with the same shape. */
 export const en = {
@@ -17,7 +18,7 @@ export const en = {
     skipToContent: "Skip to content",
     comingSoon: "Coming soon",
     exampleData: "Example data",
-    buildNote: "Fixfolio is still being built. You can create an account today, and features arrive in stages.",
+    buildNote: "Fixfolio is still being built. You can add your assets today, and more features arrive in stages.",
   },
   nav: {
     features: "Features",
@@ -387,18 +388,7 @@ export const en = {
       unknown: "Something went wrong and nothing was changed. Please try again.",
     },
   },
-  dashboard: {
-    title: "Dashboard",
-    greeting: "Hello, {name}",
-    greetingNoName: "Hello",
-    ready: "Your account is ready and your home has been set up.",
-    household: "Household",
-    account: "Signed in as",
-    assets: "Appliances added",
-    nextTitle: "Adding appliances comes next",
-    nextBody: "This page will show your appliances, warranties and reminders. We are building that part now, and your account will carry over.",
-    seeFeatures: "See what is planned",
-  },
+  app: enApp,
   errors: {
     notFoundTitle: "We can't find that page",
     notFoundBody: "The link may be old, or the page may not be built yet.",

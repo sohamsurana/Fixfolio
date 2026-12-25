@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-const fieldStyles =
+export const fieldStyles =
   "w-full rounded-lg border border-input bg-card px-3 text-base text-foreground transition-colors placeholder:text-muted-foreground focus-visible:border-brand focus-visible:outline-offset-0 disabled:opacity-60 aria-invalid:border-destructive";
 
 export function Input({ className, ...props }: React.ComponentProps<"input">) {

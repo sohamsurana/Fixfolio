@@ -10,6 +10,7 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
         outline: "border border-input bg-card text-foreground hover:bg-muted",
         ghost: "text-foreground hover:bg-muted",
+        destructive: "bg-destructive text-white hover:bg-destructive/90",
         inverse: "bg-white text-primary hover:bg-white/90",
       },
       size: {

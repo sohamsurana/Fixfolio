@@ -21,16 +21,44 @@ values (
   now(), now(), now()
 );
 
-with home as (
-  select id from public.households where owner_id = '11111111-1111-4111-8111-111111111111'
-), ac as (
-  insert into public.assets (household_id, category_id, created_by, name, brand, model_number, purchase_date, purchase_price)
-  select home.id, c.id, '11111111-1111-4111-8111-111111111111', 'Bedroom AC', 'Sample Brand', 'SB-15T', current_date - 700, 38490
-  from home, public.asset_categories c where c.slug = 'air-conditioners'
-  returning id, household_id
-), warranty as (
-  insert into public.warranties (household_id, asset_id, start_date, end_date)
-  select household_id, id, current_date - 700, current_date + 30 from ac
-)
-insert into public.service_records (household_id, asset_id, created_by, service_date, service_type, provider_name, labour_charges, parts_cost)
-select household_id, id, '11111111-1111-4111-8111-111111111111', current_date - 200, 'routine_maintenance', 'Neighbourhood AC Service', 599, 0 from ac;
+update public.profiles
+set phone = '+919876543210', city = 'Jaipur', state = 'Rajasthan', onboarded_at = now()
+where id = '11111111-1111-4111-8111-111111111111';
+
+-- A handful of made-up things, with dates relative to today so that every
+-- warranty state and every chart has something to show.
+insert into public.assets (household_id, category_id, created_by, name, brand, model_number, serial_number, purchase_date, purchase_price, seller_name, condition, created_at)
+select h.id, c.id, h.owner_id, v.name, v.brand, v.model, v.serial, current_date - v.bought, v.price, 'Sample Electronics', v.condition, now() - v.added * interval '1 day'
+from public.households h, (values
+  ('air-conditioners', 'Bedroom AC', 'Sample Cool', 'SB-15T', 'AC15T-0042', 700, 38490, 'good', 1),
+  ('refrigerators', 'Kitchen fridge', 'Sample Frost', 'FR-260D', 'FR26-1187', 1500, 27990, 'good', 2),
+  ('water-purifiers', 'RO water purifier', 'Sample Pure', 'RO-8L', null, 420, 14500, 'fair', 3),
+  ('washing-machines', 'Washing machine', 'Sample Wash', 'WM-7F', 'WM7F-3310', 300, 21990, 'excellent', 4),
+  ('geysers', 'Bathroom geyser', 'Sample Heat', null, null, null, null, null, 5)
+) as v (slug, name, brand, model, serial, bought, price, condition, added)
+join public.asset_categories c on c.slug = v.slug
+where h.owner_id = '11111111-1111-4111-8111-111111111111';
+
+insert into public.warranties (household_id, asset_id, start_date, end_date)
+select a.household_id, a.id, a.purchase_date, current_date + v.ends
+from public.assets a join (values
+  ('Bedroom AC', 20), ('Kitchen fridge', -400), ('RO water purifier', 75), ('Washing machine', 430)
+) as v (name, ends) on v.name = a.name
+where a.created_by = '11111111-1111-4111-8111-111111111111';
+
+insert into public.service_records (household_id, asset_id, created_by, service_date, service_type, provider_name, description, labour_charges, parts_cost)
+select a.household_id, a.id, a.created_by, current_date - v.ago, v.type, 'Neighbourhood Service', v.work, v.labour, v.parts
+from public.assets a join (values
+  ('Bedroom AC', 250, 'routine_maintenance', 'Filters and coils cleaned', 599, 0),
+  ('Bedroom AC', 40, 'repair', 'Capacitor replaced', 450, 800),
+  ('RO water purifier', 190, 'part_replacement', 'Filters replaced', 250, 1100),
+  ('Kitchen fridge', 100, 'repair', 'Door gasket replaced', 300, 800)
+) as v (name, ago, type, work, labour, parts) on v.name = a.name
+where a.created_by = '11111111-1111-4111-8111-111111111111';
+
+insert into public.maintenance_reminders (household_id, asset_id, created_by, title, due_date, repeat_every, repeat_unit)
+select a.household_id, a.id, a.created_by, v.title, current_date + v.due, 6, 'month'
+from public.assets a join (values
+  ('RO water purifier', 'Change RO filters', -8), ('Bedroom AC', 'AC service', 45)
+) as v (name, title, due) on v.name = a.name
+where a.created_by = '11111111-1111-4111-8111-111111111111';

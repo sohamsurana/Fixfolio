@@ -18,4 +18,9 @@ export function fill(template: string, values: Record<string, string | number>) 
   );
 }
 
+/** plural(["1 day", "{count} days"], 3) */
+export function plural([one, other]: string[], count: number) {
+  return count === 1 ? one : fill(other, { count: count.toLocaleString("en-IN") });
+}
+
 export type { Messages };

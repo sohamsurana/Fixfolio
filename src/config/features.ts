@@ -3,7 +3,7 @@
  * "Coming soon" labels on the public pages disappear.
  */
 export const featureAvailability = {
-  assets: false,
+  assets: true,
   warranties: false,
   serviceHistory: false,
   billScanner: false,

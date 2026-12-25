@@ -20,7 +20,8 @@ export const privacyPolicy: LegalDocument = {
       body: ["We collect only what you give us and what is needed to keep your account working."],
       list: [
         "Account details: your name, your email address and a protected form of your password. We can't read your password.",
-        "Household records: as features open, the appliances, bills, warranties and service notes you choose to add.",
+        "Profile details: your mobile number, city, state and, if you give one, a name for your household. We don't call or text the number.",
+        "Household records: the assets, photos, bills, warranties and service notes you choose to add. A photo is saved without its hidden details, such as where it was taken. A bill is kept exactly as you upload it.",
         "Messages you send us through the contact form, with your name and email address.",
         "Technical records, such as IP address and time of login, that our service providers keep for security.",
       ],

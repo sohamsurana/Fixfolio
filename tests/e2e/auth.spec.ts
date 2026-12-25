@@ -45,9 +45,14 @@ test("sign up, confirm email, log out, log in and reset the password", async ({ 
   const otherDevice = await browser.newContext();
   const phone = await otherDevice.newPage();
   await phone.goto(confirmLink);
-  await expect(phone).toHaveURL(/\/dashboard$/);
+  await expect(phone).toHaveURL(/\/onboarding$/);
+  await phone.getByLabel("Mobile number").fill("9876543210");
+  await phone.getByRole("button", { name: "Continue" }).click();
+  await phone.getByLabel("State or union territory").selectOption("Kerala");
+  await phone.getByLabel("City or town").fill("Kochi");
+  await phone.getByRole("button", { name: "Continue" }).click();
+  await phone.getByRole("button", { name: "Finish and go to dashboard" }).click();
   await expect(phone.getByRole("heading", { name: "Hello, Meera Joshi" })).toBeVisible();
-  await expect(phone.getByText("My home")).toBeVisible();
 
   // It works once only.
   await page.goto(confirmLink);
@@ -98,7 +103,7 @@ test("the sign-up form explains what is missing", async ({ page }) => {
   await expect(page.getByText("Use at least 8 characters.")).toBeVisible();
 });
 
-for (const path of ["/dashboard", "/assets", "/assets/new", "/settings", "/subscription"]) {
+for (const path of ["/dashboard", "/assets", "/assets/new", "/profile", "/onboarding", "/settings", "/subscription"]) {
   test(`${path} sends visitors to log in`, async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
