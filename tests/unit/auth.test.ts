@@ -40,7 +40,7 @@ describe("route protection", () => {
 
   it("runs the proxy on every private area", () => {
     const areas = config.matcher.map((pattern) => pattern.replace("/:path*", ""));
-    for (const area of areas.filter((path) => !["/login", "/register", "/forgot-password", "/reset-password"].includes(path))) {
+    for (const area of areas.filter((path) => !["/login", "/register", "/forgot-password", "/reset-password", "/invite"].includes(path))) {
       expect(isPrivatePath(area)).toBe(true);
     }
     for (const area of ["/dashboard", "/assets", "/service-history", "/reminders", "/documents", "/technicians", "/settings", "/profile", "/subscription", "/onboarding"]) {

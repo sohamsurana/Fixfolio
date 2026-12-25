@@ -11,12 +11,14 @@ import { QuickActions } from "@/components/dashboard/quick-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
 import { fill, getMessages, plural } from "@/i18n";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getDashboard } from "@/lib/dashboard/data";
 import { countByCategory, monthlySpend, spendByType, totalSpend, upcomingItems, type UpcomingItem } from "@/lib/dashboard/summary";
 import { todayInIndia } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
+import { listPendingRecords } from "@/lib/technicians/data";
 
 const { app } = getMessages();
 const t = app.dashboard;
@@ -26,7 +28,7 @@ const CARDS = 4;
 const UPCOMING_ROWS = 6;
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
-  const [viewer, data, { notice }] = await Promise.all([requireViewer(), getDashboard(), searchParams]);
+  const [viewer, data, { notice }, waiting] = await Promise.all([requireViewer(), getDashboard(), searchParams, listPendingRecords()]);
   const { assets, records, reminders, activity } = data;
   const title = fill(t.greeting, { name: viewer.profile.full_name ?? "" });
   const quickActions = <Panel title={t.quick.title}><QuickActions t={t.quick} /></Panel>;
@@ -66,6 +68,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     <>
       <AuthNotice code={notice} />
       <PageHeader title={title} />
+      {waiting.length > 0 && (
+        <Notice tone="info" className="mb-5">
+          <Link href={waiting.length === 1 ? `/service-history/${waiting[0].id}/review` : "/technicians"} className="font-medium underline underline-offset-2">{plural(app.review.pendingNote, waiting.length)}</Link>
+        </Notice>
+      )}
       <dl aria-label={t.stats.label} className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-6 xl:grid-cols-5">
         {stats.map(({ label, value, note, href }, index) => (
           <div key={label} className={`relative bg-card px-5 py-4 xl:col-span-1 ${index < 3 ? "sm:col-span-2" : "sm:col-span-3"} ${index === 4 ? "col-span-2" : ""}`}>

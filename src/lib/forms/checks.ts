@@ -4,7 +4,7 @@ import { isPlainDate } from "@/lib/dates";
 /** Problems that any form for a household's records can report. */
 export type FieldProblem =
   | "required" | "too_long" | "date_invalid" | "date_in_future" | "price_invalid" | "ends_before_start"
-  | "choice_invalid" | "phone_invalid" | "next_before_service" | "repeat_invalid" | "quantity_invalid" | "nothing_entered";
+  | "choice_invalid" | "phone_invalid" | "mobile_invalid" | "email_invalid" | "next_before_service" | "repeat_invalid" | "quantity_invalid" | "nothing_entered";
 export type Problems<Field extends string> = Partial<Record<Field, FieldProblem>>;
 
 /** Reads trimmed text fields one at a time and remembers what is wrong with each. */

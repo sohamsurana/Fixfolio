@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createAsset, updateAsset, type AssetFiles } from "@/app/(app)/assets/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Form } from "@/components/ui/form";
 import { ChosenFile, FileButton, FileMessage, FormActions, FormSection } from "@/components/ui/form-parts";
 import { Input, Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
@@ -153,7 +154,7 @@ export function AssetForm({ t, categories, householdId, today, initial, asset }:
   const savedPhoto = asset?.imageUrl && !photoRemoved ? asset.imageUrl : null;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-3xl">
+    <Form onSubmit={onSubmit} className="max-w-3xl">
       <div ref={errorBox}>{error && <Notice tone="error" className="mb-6">{error}</Notice>}</div>
 
       <FormSection title={f.sections.basics}>
@@ -225,6 +226,6 @@ export function AssetForm({ t, categories, householdId, today, initial, asset }:
         </Button>
         <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => router.push(asset ? `/assets/${asset.id}` : "/assets")}>{t.common.cancel}</Button>
       </FormActions>
-    </form>
+    </Form>
   );
 }

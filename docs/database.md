@@ -8,7 +8,7 @@ The migrations in `supabase/migrations` are the source of truth. `tests/db/acces
 
 - Signing up creates a `profiles` row, a `households` row and an owner entry in `household_members`.
 - Almost everything belongs to a household: `assets`, and through them `documents`, `warranties`, `maintenance_reminders`, `service_records` and `service_parts`.
-- `technicians`, `technician_services` and `access_permissions` are for phase 5. `resale_passports`, `subscriptions` and `payments` are for phase 6.
+- `technicians` and `technician_services` hold a technician's own profile. `access_permissions` holds each customer's consent. `resale_passports`, `subscriptions` and `payments` are for phase 6.
 - `asset_categories` is a fixed list that anyone can read.
 - `notifications` holds the alerts that the daily job creates. `private.job_settings` and `private.job_runs` belong to that job, and the API can't reach them.
 - `audit_logs` records changes. Triggers write it, and nobody can edit it through the API.
@@ -20,14 +20,36 @@ The migrations in `supabase/migrations` are the source of truth. `tests/db/acces
 | Own profile | Read, edit | Nothing |
 | Household | Read; the owner can rename it and remove members | Nothing |
 | Assets, documents, warranties, reminders | Read, add, edit, delete | Nothing |
-| Service records and parts | Read, add, delete; edit only the ones the household wrote | Nothing |
+| Service records and parts | Read, add, delete; edit only the ones the household wrote; approve or decline a technician's | Nothing |
 | Technician profile | A technician manages their own | Nothing |
-| Access permissions, resale passports | Read | Nothing |
+| Access permissions | Read; give and end through functions | Nothing |
+| Resale passports | Read | Nothing |
 | Notifications | Read, mark as read, delete own | Nothing |
 | Subscriptions, payments, activity log | Read | Nothing |
 | Contact messages | Send only | Send only |
 
 Nobody sees another household's rows.
+
+## Technicians and consent
+
+A technician never reads a customer's tables. No access rule lets them. They call functions that check, on every call, that their access is accepted, not ended and not out of time.
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `invite_technician` | Customer | Creates an invitation for one asset and returns its secret, once. 20 a day for each household |
+| `end_technician_access` | Customer | Ends access, or cancels an invitation |
+| `household_technicians` | Customer | Lists who was invited, with contact details of those who accepted |
+| `review_service_record` | Customer | Approves or declines a record, and settles a reminder with it |
+| `save_technician_profile` | Technician | Saves the profile and its categories together |
+| `preview_invitation`, `accept_invitation` | Technician | Shows an invitation, and accepts it |
+| `technician_assets`, `technician_asset_history`, `technician_records` | Technician | What they may see |
+| `send_service_record`, `withdraw_service_record` | Technician | Sends or corrects a record, or takes it back |
+
+- **The link.** `private.invitation_links` holds only a hash, out of the API's reach. The first person to accept uses it up. `expires_at` is the last day to accept, and after that the last day of access.
+- **What they see.** The customer's name, and the asset's name, category, brand, model and serial number. Past service is shared only if the customer ticked it, and without costs, notes or who did it.
+- **When access ends.** They keep the records they wrote, but no longer see the customer's name or what the asset is called.
+- **Approval.** A record starts as `pending` and counts in no total until it is approved. The customer approves the exact version they saw: if it changed since, nothing happens. After approval nobody can edit it, though the customer can delete it.
+- **Who sent it** comes from the technician's profile, never from the form. Nobody can accept an invitation to their own household.
 
 ## The daily job
 

@@ -64,9 +64,16 @@ They follow the same pattern as the asset actions: check who is signed in, check
 | `documents/actions.ts` | `addDocument(input, path)`, `updateDocument(id, input)`, `deleteDocument(id)` |
 | `assets/warranty-actions.ts` | `saveWarranty(assetId, id, input, alerts)`, `deleteWarranty(id)` |
 | `reminders/actions.ts` | `saveReminder(id, input, alerts)`, `completeReminder(id)`, `restoreReminder(id, before)`, `deleteReminder(id)` |
+| `technicians/actions.ts` | `inviteTechnician(input)`, `endAccess(id)`, `reviewRecord(id, version, decision)` |
 | `notifications/actions.ts` | `markRead(id?)`, `setEmailReminders(on)` |
 
 `id` is `null` when adding. `saveServiceRecord` calls the database function `save_service_record`, which saves the record, its parts, its receipt and the reminder it settles together or not at all. A repeating reminder counts its next date from the day the work was done.
+
+## Technicians
+
+`/invite/[token]` is where an invitation link lands. Signed-out visitors learn nothing about the customer. `acceptInvitation(token)` beside it opens the access.
+
+The technician's area is `/provider`, and its actions are in `src/app/provider/actions.ts`: `saveBusiness(input, categories)`, `sendRecord(id, input, parts)` and `withdrawRecord(id)`. All of them go through the [database functions](database.md#technicians-and-consent), which make the real checks.
 
 ## `GET /service-history/export`
 

@@ -1,6 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNextPath } from "@/lib/auth/routes";
+import { DEFAULT_SIGNED_IN_PATH, safeNextPath } from "@/lib/auth/routes";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,7 +35,8 @@ export async function GET(request: NextRequest) {
     if (!error) return goTo(safeNextPath(params.get("next")));
     // Supabase has already confirmed the email by now. Only signing in here
     // failed, usually because the link was opened on another device.
-    return goTo("/login?notice=other-device");
+    const next = safeNextPath(params.get("next"));
+    return goTo(`/login?notice=other-device${next === DEFAULT_SIGNED_IN_PATH ? "" : `&next=${encodeURIComponent(next)}`}`);
   }
 
   return goTo("/login?notice=link-expired");

@@ -10,6 +10,7 @@ const PRIVATE_PREFIXES = [
   "/documents",
   "/analytics",
   "/technicians",
+  "/provider",
   "/settings",
   "/profile",
   "/subscription",
@@ -26,6 +27,11 @@ export function isPrivatePath(pathname: string) {
 
 export function isSignedOutOnlyPath(pathname: string) {
   return SIGNED_OUT_ONLY.includes(pathname);
+}
+
+/** Keeps where someone was going while they switch between logging in and signing up. */
+export function withNext(page: "/login" | "/register", next: string) {
+  return next === DEFAULT_SIGNED_IN_PATH ? page : `${page}?next=${encodeURIComponent(next)}`;
 }
 
 /** Accepts only a path on this site, so a crafted link cannot send people elsewhere. */

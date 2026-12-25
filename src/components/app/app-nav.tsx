@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, ChartColumn, Ellipsis, FileText, House, Package, Plus, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, ChartColumn, Ellipsis, FileText, House, Package, Plus, Store, UserRound, UserRoundCheck, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog } from "radix-ui";
@@ -17,6 +17,7 @@ const destinations = (t: Labels) => ({
   service: { href: "/service-history", label: t.service, icon: Wrench },
   reminders: { href: "/reminders", label: t.reminders, icon: BellRing },
   documents: { href: "/documents", label: t.documents, icon: FileText },
+  technicians: { href: "/technicians", label: t.technicians, icon: UserRoundCheck },
   analytics: { href: "/analytics", label: t.analytics, icon: ChartColumn },
   profile: { href: "/profile", label: t.profile, icon: UserRound },
 }) satisfies Record<string, Item>;
@@ -30,11 +31,13 @@ function useIsCurrent() {
       : pathname === href || (pathname.startsWith(`${href}/`) && pathname !== "/assets/new" && pathname !== "/assets/scan");
 }
 
-export function SideNav({ t }: { t: Labels }) {
+const providerArea = (t: Labels): Item => ({ href: "/provider", label: t.provider, icon: Store });
+
+export function SideNav({ t, isTechnician }: { t: Labels; isTechnician: boolean }) {
   const isCurrent = useIsCurrent();
   return (
     <nav aria-label={t.label} className="space-y-1">
-      {Object.values(destinations(t)).map(({ href, label, icon: Icon }) => (
+      {[...Object.values(destinations(t)), ...(isTechnician ? [providerArea(t)] : [])].map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
           href={href}
@@ -67,12 +70,12 @@ const tabStyles =
   "flex h-full w-full select-none flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground transition-transform duration-150 ease-out active:scale-95 aria-[current=page]:text-brand";
 
 /** Within reach of a thumb. "Add" sits in the middle because it is what people come back to do. */
-export function TabBar({ t }: { t: Labels }) {
+export function TabBar({ t, isTechnician }: { t: Labels; isTechnician: boolean }) {
   const isCurrent = useIsCurrent();
   const [open, setOpen] = useState(false);
-  const { dashboard, assets, reminders, service, documents, analytics, profile } = destinations(t);
+  const { dashboard, assets, reminders, service, documents, technicians, analytics, profile } = destinations(t);
   const items: Item[] = [dashboard, assets, { href: "/assets/new", label: t.addShort, icon: Plus }, reminders];
-  const more: Item[] = [service, documents, analytics, profile];
+  const more: Item[] = [service, documents, technicians, analytics, profile, ...(isTechnician ? [providerArea(t)] : [])];
   return (
     <nav aria-label={t.label} className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid h-16 max-w-lg grid-cols-5">

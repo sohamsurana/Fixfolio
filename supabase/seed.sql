@@ -70,3 +70,41 @@ select private.create_due_notifications((now() at time zone 'Asia/Kolkata')::dat
 
 -- The email function as the local database reaches it.
 update private.job_settings set email_function_url = 'http://supabase_kong_fixfolio:8000/functions/v1/send-reminder-emails';
+
+-- A technician to try the other side with:
+--   technician@fixfolio.test  /  fixfolio-demo-1
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change, email_change_token_new
+) values (
+  '00000000-0000-0000-0000-000000000000', '22222222-2222-4222-8222-222222222222',
+  'authenticated', 'authenticated', 'technician@fixfolio.test',
+  extensions.crypt('fixfolio-demo-1', extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}', '{"full_name":"Demo Technician"}', now(), now(),
+  '', '', '', ''
+);
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+values (
+  gen_random_uuid(), '22222222-2222-4222-8222-222222222222', '22222222-2222-4222-8222-222222222222', 'email',
+  '{"sub":"22222222-2222-4222-8222-222222222222","email":"technician@fixfolio.test","email_verified":true}',
+  now(), now(), now()
+);
+insert into public.technicians (user_id, business_name, contact_phone, city, state, service_areas)
+values ('22222222-2222-4222-8222-222222222222', 'Sample Cooling Service', '+919812345678', 'Jaipur', 'Rajasthan', '{Mansarovar,"Malviya Nagar"}');
+insert into public.technician_services (technician_id, category_id)
+select t.id, c.id from public.technicians t, public.asset_categories c
+where c.slug in ('air-conditioners', 'refrigerators') and t.user_id = '22222222-2222-4222-8222-222222222222';
+
+-- They can see the bedroom AC for a month, and have sent one record for approval.
+insert into public.access_permissions (household_id, asset_id, technician_id, granted_by, invite_name, access_days, can_view_history, accepted_at, expires_at)
+select a.household_id, a.id, t.id, a.created_by, 'AC person', 30, true, now(), now() + interval '30 days'
+from public.assets a, public.technicians t
+where a.name = 'Bedroom AC' and a.created_by = '11111111-1111-4111-8111-111111111111' and t.user_id = '22222222-2222-4222-8222-222222222222';
+insert into public.service_records (household_id, asset_id, created_by, source, technician_id, approval_status, service_date, service_type, provider_name, provider_phone, description, labour_charges, next_service_date)
+select p.household_id, p.asset_id, t.user_id, 'technician', t.id, 'pending', current_date - 1, 'routine_maintenance', t.business_name, t.contact_phone,
+  'Filters cleaned and gas pressure checked', 649, current_date + 180
+from public.access_permissions p join public.technicians t on t.id = p.technician_id;
+select private.notify_household(r.household_id, 'service_record', r.provider_name || ' sent a service record for your approval', '/service-history/' || r.id || '/review',
+  jsonb_build_object('event', 'sent', 'business', r.provider_name, 'asset_id', r.asset_id, 'asset_name', 'Bedroom AC'))
+from public.service_records r where r.source = 'technician';

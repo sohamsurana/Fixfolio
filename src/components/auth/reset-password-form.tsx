@@ -8,10 +8,13 @@ import type { Messages } from "@/i18n";
 import { authErrorMessage, newPasswordErrorMessage } from "@/lib/auth/errors";
 import { checkNewPassword } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/client";
+import { useReady } from "@/lib/use-ready";
 import { PasswordInput } from "./password-input";
 
 export function ResetPasswordForm({ t }: { t: Messages["auth"] }) {
   const [pending, setPending] = useState(false);
+  // Pressed any earlier, the browser would send the form itself and put the password in the address.
+  const ready = useReady();
   const [error, setError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
@@ -46,7 +49,7 @@ export function ResetPasswordForm({ t }: { t: Messages["auth"] }) {
           <PasswordInput {...field} name="password" autoComplete="new-password" labels={{ show: t.showPassword, hide: t.hidePassword }} />
         )}
       </Field>
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+      <Button type="submit" size="lg" className="w-full" disabled={!ready || pending}>
         {pending ? t.reset.submitting : t.reset.submit}
       </Button>
     </form>

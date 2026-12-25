@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { HomeFields, PersonFields } from "@/components/app/profile-fields";
 import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import { Notice } from "@/components/ui/notice";
 import { fill, type Messages } from "@/i18n";
 import { saveProfile } from "@/lib/profile/actions";
@@ -78,7 +79,7 @@ export function OnboardingForm({ t, email, initial }: {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate>
+    <Form onSubmit={onSubmit}>
       <ol className="flex gap-2" aria-hidden>
         {steps.map((item, index) => (
           <li key={item.name} className="flex-1">
@@ -122,6 +123,6 @@ export function OnboardingForm({ t, email, initial }: {
           <Button type="submit" size="lg" className="flex-1">{t.onboarding.next}</Button>
         </div>
       )}
-    </form>
+    </Form>
   );
 }

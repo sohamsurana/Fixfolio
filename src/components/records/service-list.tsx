@@ -8,7 +8,7 @@ import type { ServiceRecord } from "@/lib/service/data";
 import { DeleteRecord } from "./delete-record";
 import { EntryStatus } from "./entry-status";
 
-type T = Pick<Messages["app"], "service" | "serviceTypes" | "records" | "common" | "asset">;
+type T = Pick<Messages["app"], "service" | "serviceTypes" | "records" | "common" | "asset" | "review">;
 type Row = ServiceRecord & { asset?: { id: string; name: string } };
 
 /** Service records, newest first. Each one opens to show its parts, charges and receipt. */
@@ -16,14 +16,16 @@ export function ServiceList({ records, t }: { records: Row[]; t: T }) {
   return <ul className="divide-y border-y">{records.map((record) => <ServiceItem key={record.id} record={record} t={t} />)}</ul>;
 }
 
-function ServiceItem({ record, t }: { record: Row; t: T }) {
+type RecordDetails = Pick<ServiceRecord, "service_type" | "description" | "labour_charges" | "parts_cost" | "other_charges" | "next_service_date" | "notes" | "documents" | "service_parts" | "provider_phone">
+  & { asset?: { id: string; name: string } };
+
+/** A record's details as rows, leaving out whatever is empty. */
+export function recordRows(record: RecordDetails, t: Pick<T, "service" | "serviceTypes" | "records">) {
   const s = t.service;
-  const type = t.serviceTypes[record.service_type as keyof typeof t.serviceTypes] ?? record.service_type;
-  const date = formatDate(record.service_date);
   const charge = (label: string, amount: number) => (amount > 0 ? [{ label, value: formatINR(amount) }] : []);
-  const rows = [
+  return [
     ...(record.asset ? [{ label: t.records.asset, value: <Link href={`/assets/${record.asset.id}?tab=service`} className="text-brand hover:underline">{record.asset.name}</Link> }] : []),
-    ...(record.description ? [{ label: s.type, value: type }] : []),
+    ...(record.description ? [{ label: s.type, value: t.serviceTypes[record.service_type as keyof typeof t.serviceTypes] ?? record.service_type }] : []),
     ...(record.service_parts.length > 0 ? [{
       label: s.partsLabel,
       value: (
@@ -40,7 +42,7 @@ function ServiceItem({ record, t }: { record: Row; t: T }) {
     ...charge(s.labourLabel, record.labour_charges),
     ...charge(s.partsCostLabel, record.parts_cost),
     ...charge(s.otherLabel, record.other_charges),
-    ...(record.provider_phone ? [{ label: s.phoneLabel, value: <a href={`tel:${record.provider_phone.replace(/[^\d+]/g, "")}`} className="text-brand hover:underline">{record.provider_phone}</a> }] : []),
+    ...(record.provider_phone ? [{ label: s.phoneLabel, value: <a href={`tel:${record.provider_phone.replace(/[^\d+]/g, "")}`} className="text-brand hover:underline">{record.provider_phone.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2")}</a> }] : []),
     ...(record.next_service_date ? [{ label: s.nextLabel, value: formatDate(record.next_service_date) }] : []),
     ...(record.notes ? [{ label: s.notesLabel, value: <span className="whitespace-pre-wrap font-normal">{record.notes}</span> }] : []),
     ...record.documents.map((document) => ({
@@ -48,6 +50,13 @@ function ServiceItem({ record, t }: { record: Row; t: T }) {
       value: <a href={`/documents/${document.id}/open`} target="_blank" rel="noreferrer" className="text-brand hover:underline">{document.file_name}</a>,
     })),
   ];
+}
+
+function ServiceItem({ record, t }: { record: Row; t: T }) {
+  const s = t.service;
+  const type = t.serviceTypes[record.service_type as keyof typeof t.serviceTypes] ?? record.service_type;
+  const date = formatDate(record.service_date);
+  const rows = recordRows(record, t);
 
   return (
     <li>
@@ -69,9 +78,14 @@ function ServiceItem({ record, t }: { record: Row; t: T }) {
         </summary>
         <div className="pb-5 sm:pl-[7.25rem]">
           {rows.length > 0 && <DetailsList rows={rows} />}
-          {record.source === "customer" && (
+          {record.approval_status === "pending" ? (
+            <Button asChild size="sm" className="mt-3"><Link href={`/service-history/${record.id}/review`}>{t.review.title}</Link></Button>
+          ) : (
             <div className="mt-3 flex gap-1.5">
-              <Button asChild variant="outline" size="sm"><Link href={`/service-history/${record.id}/edit${record.asset ? "" : "?from=asset"}`}>{t.records.edit}</Link></Button>
+              {/* What a technician wrote can be removed by its owner, but never reworded. */}
+              {record.source === "customer" && (
+                <Button asChild variant="outline" size="sm"><Link href={`/service-history/${record.id}/edit${record.asset ? "" : "?from=asset"}`}>{t.records.edit}</Link></Button>
+              )}
               <DeleteRecord
                 kind="service" id={record.id} label={t.records.delete} showLabel done={s.deleted}
                 labels={{ title: s.deleteTitle, body: fill(s.deleteBody, { date }), confirm: s.deleteConfirm, working: t.records.deleting, cancel: t.common.cancel, failed: t.records.deleteFailed }}

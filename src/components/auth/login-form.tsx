@@ -10,10 +10,13 @@ import type { Messages } from "@/i18n";
 import { authErrorMessage, emailErrorMessage } from "@/lib/auth/errors";
 import { checkEmail } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/client";
+import { useReady } from "@/lib/use-ready";
 import { PasswordInput } from "./password-input";
 
 export function LoginForm({ t, next, disabled }: { t: Messages["auth"]; next: string; disabled: boolean }) {
   const [pending, setPending] = useState(false);
+  // Pressed any earlier, the browser would send the form itself and put the password in the address.
+  const ready = useReady();
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string | null; password?: string | null }>({});
 
@@ -62,7 +65,7 @@ export function LoginForm({ t, next, disabled }: { t: Messages["auth"]; next: st
           <PasswordInput {...field} name="password" autoComplete="current-password" labels={{ show: t.showPassword, hide: t.hidePassword }} />
         )}
       </Field>
-      <Button type="submit" size="lg" className="w-full" disabled={pending || disabled}>
+      <Button type="submit" size="lg" className="w-full" disabled={!ready || pending || disabled}>
         {pending ? t.login.submitting : t.login.submit}
       </Button>
     </form>

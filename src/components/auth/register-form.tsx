@@ -8,27 +8,32 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { fill, type Messages } from "@/i18n";
 import { authErrorMessage, emailErrorMessage, newPasswordErrorMessage } from "@/lib/auth/errors";
-import { DEFAULT_SIGNED_IN_PATH } from "@/lib/auth/routes";
 import { checkEmail, checkFullName, checkNewPassword } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/client";
+import { useReady } from "@/lib/use-ready";
 import { PasswordInput } from "./password-input";
 
 const RESEND_WAIT_SECONDS = 60;
 
-const confirmUrl = () => `${window.location.origin}/auth/confirm?next=${DEFAULT_SIGNED_IN_PATH}`;
+const confirmUrl = (next: string) => `${window.location.origin}/auth/confirm?next=${encodeURIComponent(next)}`;
 
 type Problems = { name?: string | null; email?: string | null; password?: string | null; consent?: string | null };
 
 export function RegisterForm({
   t,
   legal,
+  next,
   disabled,
 }: {
   t: Messages["auth"];
   legal: { terms: string; privacy: string };
+  /** Where to go once the account is confirmed. */
+  next: string;
   disabled: boolean;
 }) {
   const [pending, setPending] = useState(false);
+  // Pressed any earlier, the browser would send the form itself and put the password in the address.
+  const ready = useReady();
   const [error, setError] = useState<string | null>(null);
   const [problems, setProblems] = useState<Problems>({});
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -56,7 +61,7 @@ export function RegisterForm({
       email,
       password,
       options: {
-        emailRedirectTo: confirmUrl(),
+        emailRedirectTo: confirmUrl(next),
         data: { full_name: name, terms_accepted_at: new Date().toISOString() },
       },
     });
@@ -67,7 +72,7 @@ export function RegisterForm({
     }
     // Supabase returns a session straight away only if email confirmation is switched off.
     if (data.session) {
-      window.location.assign(DEFAULT_SIGNED_IN_PATH);
+      window.location.assign(next);
       return;
     }
     // Shown for addresses that already have an account too, so this page
@@ -76,7 +81,7 @@ export function RegisterForm({
     setPending(false);
   }
 
-  if (sentTo) return <CheckEmail t={t} email={sentTo} onBack={() => setSentTo(null)} />;
+  if (sentTo) return <CheckEmail t={t} email={sentTo} next={next} onBack={() => setSentTo(null)} />;
 
   return (
     <>
@@ -114,7 +119,7 @@ export function RegisterForm({
           </div>
           {problems.consent && <p id="consent-message" className="mt-1.5 text-sm text-destructive-foreground">{problems.consent}</p>}
         </div>
-        <Button type="submit" size="lg" className="w-full" disabled={pending || disabled}>
+        <Button type="submit" size="lg" className="w-full" disabled={!ready || pending || disabled}>
           {pending ? t.register.submitting : t.register.submit}
         </Button>
       </form>
@@ -122,7 +127,7 @@ export function RegisterForm({
   );
 }
 
-function CheckEmail({ t, email, onBack }: { t: Messages["auth"]; email: string; onBack: () => void }) {
+function CheckEmail({ t, email, next, onBack }: { t: Messages["auth"]; email: string; next: string; onBack: () => void }) {
   const [wait, setWait] = useState(RESEND_WAIT_SECONDS);
   const [result, setResult] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
@@ -138,7 +143,7 @@ function CheckEmail({ t, email, onBack }: { t: Messages["auth"]; email: string; 
     const { error } = await createClient().auth.resend({
       type: "signup",
       email,
-      options: { emailRedirectTo: confirmUrl() },
+      options: { emailRedirectTo: confirmUrl(next) },
     });
     setResult(error ? { tone: "error", text: authErrorMessage(error, t.errors) } : { tone: "success", text: t.register.resent });
   }

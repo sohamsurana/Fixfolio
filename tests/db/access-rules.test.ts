@@ -329,6 +329,229 @@ describe("technicians", () => {
   });
 });
 
+describe("technicians and consent", () => {
+  type Rpc = Database["public"]["Functions"];
+  const work = {
+    service_date: "2026-04-18", service_type: "repair", description: "Compressor checked", labour_charges: 500,
+    parts_cost: 200, other_charges: 0, next_service_date: null, notes: null,
+  };
+  const none = null as unknown as string;
+  let tech: Person;
+  let rival: Person;
+  let techId: string;
+
+  const setUp = async (person: Person, name: string) => {
+    const { data, error } = await person.client.rpc("save_technician_profile", {
+      p_profile: { business_name: name, contact_phone: "+919876543210", city: "Jaipur", state: "Rajasthan", service_areas: ["Mansarovar"] }, p_category_ids: [categoryId],
+    });
+    expect(error).toBeNull();
+    return data!;
+  };
+  const invite = async (history = false, person = asha) =>
+    (await person.client.rpc("invite_technician", { p_asset_id: person.asset, p_name: "Repair person", p_access_days: 30, p_can_view_history: history })).data!;
+  const giveAccess = async (person: Person, history = false) =>
+    (await person.client.rpc("accept_invitation", { p_token: await invite(history) })).data!;
+  const send = (person: Person, permission: string, args: Partial<Rpc["send_service_record"]["Args"]> = {}) =>
+    person.client.rpc("send_service_record", { p_permission_id: permission, p_id: none, p_record: work, p_parts: [{ name: "Relay", quantity: 1, unit_cost: 200 }], ...args });
+  const stored = async (id: string) =>
+    (await asha.client.from("service_records").select("source, approval_status, provider_name, total_amount, description, updated_at, reviewed_at, service_parts(name)").eq("id", id).single()).data!;
+  const review = async (id: string, approve: boolean, args: Partial<Rpc["review_service_record"]["Args"]> = {}, person = asha) =>
+    person.client.rpc("review_service_record", { p_id: id, p_version: (await stored(id)).updated_at, p_approve: approve, ...args });
+
+  beforeAll(async () => {
+    [tech, rival] = await Promise.all([createPerson("Tech"), createPerson("Rival")]);
+    techId = await setUp(tech, "Tech Repairs");
+    await setUp(rival, "Rival Repairs");
+  });
+  afterAll(async () => {
+    await Promise.all([tech, rival].map((person) => admin.auth.admin.deleteUser(person.id)));
+  });
+
+  it("keeps a profile's categories in step and private to its owner", async () => {
+    const services = () => tech.client.from("technician_services").select("category_id");
+    expect((await services()).data).toEqual([{ category_id: categoryId }]);
+    expect(await setUp(tech, "Tech Repairs")).toBe(techId);
+    expect((await services()).data).toHaveLength(1);
+    expect((await asha.client.from("technicians").select("id").eq("id", techId)).data).toEqual([]);
+  });
+
+  it("refuses visitors everywhere", async () => {
+    const calls = await Promise.all([
+      visitor.rpc("household_technicians"), visitor.rpc("technician_assets"), visitor.rpc("technician_records"),
+      visitor.rpc("preview_invitation", { p_token: "x" }), visitor.rpc("accept_invitation", { p_token: "x" }),
+      visitor.rpc("technician_asset_history", { p_permission_id: randomUUID() }),
+      visitor.rpc("invite_technician", { p_asset_id: asha.asset, p_name: "x", p_access_days: 7, p_can_view_history: true }),
+      visitor.rpc("send_service_record", { p_permission_id: randomUUID(), p_id: none, p_record: work }),
+      visitor.rpc("review_service_record", { p_id: randomUUID(), p_version: "2026-01-01", p_approve: true }),
+      visitor.rpc("end_technician_access", { p_permission_id: randomUUID() }), visitor.rpc("withdraw_service_record", { p_id: randomUUID() }),
+      visitor.rpc("save_technician_profile", { p_profile: {}, p_category_ids: [] }),
+    ]);
+    expect(calls.map((call) => call.error?.code)).toEqual(calls.map(() => DENIED));
+  });
+
+  it("invites to one's own assets only, and never shows the link again", async () => {
+    const other = await ravi.client.rpc("invite_technician", { p_asset_id: asha.asset, p_name: "x", p_access_days: 7, p_can_view_history: true });
+    expect(other.error?.code).toBe("P0002");
+    const forever = await asha.client.rpc("invite_technician", { p_asset_id: asha.asset, p_name: "x", p_access_days: 400, p_can_view_history: true });
+    expect(forever.error?.code).toBe("23514");
+    const token = await invite();
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    const rows = await asha.client.from("access_permissions").select("*");
+    expect(JSON.stringify(rows.data)).not.toContain(token);
+    expect(JSON.stringify((await asha.client.rpc("household_technicians")).data)).not.toContain(token);
+    expect((await ravi.client.rpc("household_technicians")).data).toEqual([]);
+  });
+
+  it("opens one asset to the first person who accepts, and to nobody else", async () => {
+    const token = await invite();
+    const preview = await tech.client.rpc("preview_invitation", { p_token: token });
+    expect(preview.data).toEqual([{ customer_name: "Asha", category_name: "Refrigerators", category_slug: "refrigerators", access_days: 30, can_view_history: false, own_household: false }]);
+    const [first, second] = await Promise.all([tech, rival].map((person) => person.client.rpc("accept_invitation", { p_token: token })));
+    expect([first.data, second.data].filter(Boolean)).toHaveLength(1);
+    const [winner, loser] = first.data ? [tech, rival] : [rival, tech];
+    expect((await loser.client.rpc("technician_assets")).data).toEqual([]);
+    const seen = (await winner.client.rpc("technician_assets")).data!;
+    expect(seen).toHaveLength(1);
+    expect(Object.keys(seen[0]).sort()).toEqual([
+      "accepted_at", "asset_name", "brand", "can_view_history", "category_name", "category_slug",
+      "customer_name", "expires_at", "model_number", "permission_id", "serial_number",
+    ]);
+    // Access through the functions opens none of the household's tables.
+    for (const table of ["assets", "service_records", "documents", "warranties", "access_permissions", "profiles", "households"] as const) {
+      expect(JSON.stringify((await winner.client.from(table).select("*")).data)).not.toContain(asha.household);
+    }
+    expect((await winner.client.rpc("preview_invitation", { p_token: token })).data).toEqual([]);
+    await asha.client.rpc("end_technician_access", { p_permission_id: seen[0].permission_id });
+  });
+
+  it("refuses cancelled and expired links, people without a profile, and one's own home", async () => {
+    const cancelled = await invite();
+    const { data: open } = await asha.client.from("access_permissions").select("id").is("accepted_at", null).is("revoked_at", null).order("created_at", { ascending: false }).limit(1).single();
+    expect((await ravi.client.rpc("end_technician_access", { p_permission_id: open!.id })).data).toBe(false);
+    expect((await asha.client.rpc("end_technician_access", { p_permission_id: open!.id })).data).toBe(true);
+    expect((await tech.client.rpc("accept_invitation", { p_token: cancelled })).data).toBeNull();
+
+    const late = await invite();
+    await admin.from("access_permissions").update({ created_at: "2026-01-01T00:00:00Z", expires_at: "2026-01-08T00:00:00Z" })
+      .eq("household_id", asha.household).is("accepted_at", null).is("revoked_at", null);
+    expect((await tech.client.rpc("accept_invitation", { p_token: late })).data).toBeNull();
+
+    const token = await invite();
+    expect((await asha.client.rpc("accept_invitation", { p_token: token })).error?.code).toBe("P0002");
+    const own = await invite(false, tech);
+    expect((await tech.client.rpc("accept_invitation", { p_token: own })).error?.code).toBe(DENIED);
+  });
+
+  it("shares past service only when asked to, and never what it cost", async () => {
+    await asha.client.from("service_records").insert({ household_id: asha.household, asset_id: asha.asset, service_date: "2025-01-02", service_type: "repair", description: "Old repair", labour_charges: 777, notes: "Private note" });
+    const closed = await giveAccess(tech, false);
+    expect((await tech.client.rpc("technician_asset_history", { p_permission_id: closed })).data).toEqual([]);
+    const open = await giveAccess(tech, true);
+    // The newer invitation replaces the older access to the same asset.
+    expect((await tech.client.rpc("technician_assets")).data!.map((row) => row.permission_id)).toEqual([open]);
+    const history = await tech.client.rpc("technician_asset_history", { p_permission_id: open });
+    expect(history.data!.map((row) => row.description)).toContain("Old repair");
+    expect(JSON.stringify(history.data)).not.toMatch(/777|Private note/);
+    expect((await rival.client.rpc("technician_asset_history", { p_permission_id: open })).data).toEqual([]);
+  });
+
+  it("holds a technician's record back until the customer approves exactly what they saw", async () => {
+    const access = await giveAccess(tech);
+    const sent = await send(tech, access, { p_record: { ...work, provider_name: "Some Brand", approval_status: "approved" } });
+    const id = sent.data!;
+    const before = await stored(id);
+    expect(before).toMatchObject({ source: "technician", approval_status: "pending", provider_name: "Tech Repairs", total_amount: 700, service_parts: [{ name: "Relay" }] });
+    const notes = () => asha.client.from("notifications").select("read_at, details").eq("link", `/service-history/${id}/review`);
+    expect((await notes()).data).toMatchObject([{ read_at: null, details: { event: "sent", business: "Tech Repairs" } }]);
+
+    // Neither the technician nor a stranger can approve it.
+    expect((await review(id, true, {}, tech)).data).toBe("missing");
+    expect((await review(id, true, {}, ravi)).data).toBe("missing");
+    expect((await asha.client.from("service_records").update({ approval_status: "approved" }).eq("id", id)).error?.code).toBe(DENIED);
+
+    // The price went up while the customer was reading.
+    expect((await send(tech, access, { p_id: id, p_record: { ...work, labour_charges: 5000 } })).error).toBeNull();
+    expect((await asha.client.rpc("review_service_record", { p_id: id, p_version: before.updated_at, p_approve: true })).data).toBe("changed");
+    expect((await stored(id)).approval_status).toBe("pending");
+    expect((await notes()).data).toHaveLength(1);
+
+    expect((await review(id, true)).data).toBe("done");
+    expect(await stored(id)).toMatchObject({ approval_status: "approved", total_amount: 5200 });
+    expect((await notes()).data![0].read_at).not.toBeNull();
+    // Settled for good: nobody can reword it, withdraw it or decide again.
+    expect((await send(tech, access, { p_id: id })).error?.code).toBe("P0002");
+    expect((await tech.client.rpc("withdraw_service_record", { p_id: id })).data).toBe(false);
+    expect((await review(id, false)).data).toBe("changed");
+  });
+
+  it("lets a declined record be corrected or withdrawn, by its author only", async () => {
+    const access = await giveAccess(tech);
+    const id = (await send(tech, access)).data!;
+    expect((await review(id, false, { p_note: " Wrong date " })).data).toBe("done");
+    const mine = (await tech.client.rpc("technician_records")).data!.find((row) => row.id === id);
+    expect(mine).toMatchObject({ approval_status: "rejected", review_note: "Wrong date", customer_name: "Asha", permission_id: access });
+    const theirs = await giveAccess(rival);
+    expect((await send(rival, theirs, { p_id: id })).error?.code).toBe("P0002");
+    expect((await rival.client.rpc("withdraw_service_record", { p_id: id })).data).toBe(false);
+    expect((await send(tech, access, { p_id: id })).data).toBe(id);
+    expect((await stored(id)).approval_status).toBe("pending");
+    expect((await tech.client.rpc("withdraw_service_record", { p_id: id })).data).toBe(true);
+    expect((await asha.client.from("service_records").select("id").eq("id", id)).data).toEqual([]);
+    expect((await asha.client.from("notifications").select("id").eq("link", `/service-history/${id}/review`)).data).toEqual([]);
+  });
+
+  it("stops everything the moment access ends", async () => {
+    const access = await giveAccess(tech, true);
+    const id = (await send(tech, access)).data!;
+    expect((await tech.client.rpc("end_technician_access", { p_permission_id: access })).data).toBe(false);
+    expect((await asha.client.rpc("end_technician_access", { p_permission_id: access })).data).toBe(true);
+    expect((await tech.client.rpc("technician_assets")).data).toEqual([]);
+    expect((await tech.client.rpc("technician_asset_history", { p_permission_id: access })).data).toEqual([]);
+    expect((await send(tech, access)).error?.code).toBe(DENIED);
+    expect((await send(tech, access, { p_id: id })).error?.code).toBe(DENIED);
+    expect((await tech.client.rpc("technician_records")).data!.find((row) => row.id === id))
+      .toMatchObject({ permission_id: null, asset_name: null, customer_name: null, category_name: "Refrigerators" });
+    // The customer can still decide about work that was sent in time.
+    expect((await review(id, true)).data).toBe("done");
+
+    // Time running out does the same as ending it.
+    const timed = await giveAccess(tech);
+    await admin.from("access_permissions").update({ created_at: "2026-01-01T00:00:00Z", expires_at: "2026-01-31T00:00:00Z" }).eq("id", timed);
+    expect((await tech.client.rpc("technician_assets")).data).toEqual([]);
+    expect((await send(tech, timed)).error?.code).toBe(DENIED);
+  });
+
+  it("settles the customer's reminder with the approval, or does neither", async () => {
+    const access = await giveAccess(tech);
+    const id = (await send(tech, access)).data!;
+    const { data: reminder } = await asha.client.from("maintenance_reminders")
+      .insert({ household_id: asha.household, asset_id: asha.asset, title: "Coils", due_date: "2026-04-01" }).select("id").single();
+    const { data: foreign } = await ravi.client.from("maintenance_reminders")
+      .insert({ household_id: ravi.household, asset_id: ravi.asset, title: "Ravi's", due_date: "2026-04-01" }).select("id").single();
+    expect((await review(id, true, { p_reminder: { id: foreign!.id, due_date: "2030-01-01" } })).error?.code).toBe("P0002");
+    expect((await stored(id)).approval_status).toBe("pending");
+    expect((await review(id, true, { p_reminder: { id: reminder!.id, due_date: "2026-10-18", completed_at: null, last_done_on: "2026-04-18" } })).data).toBe("done");
+    expect((await asha.client.from("maintenance_reminders").select("due_date").eq("id", reminder!.id).single()).data).toEqual({ due_date: "2026-10-18" });
+  });
+
+  it("limits how much can pile up", async () => {
+    const access = await giveAccess(rival);
+    const future = await send(rival, access, { p_record: { ...work, service_date: "2099-01-01" } });
+    expect(future.error?.code).toBe("22008");
+    const tries = [];
+    for (let count = 0; count < 21; count += 1) tries.push(await send(rival, access, { p_parts: [] }));
+    expect(tries.filter((attempt) => attempt.error === null)).toHaveLength(20);
+    expect(tries.at(-1)!.error?.hint).toBe("rate_limited");
+
+    let refused = null;
+    for (let count = 0; count < 21 && !refused; count += 1) {
+      refused = (await ravi.client.rpc("invite_technician", { p_asset_id: ravi.asset, p_name: "x", p_access_days: 7, p_can_view_history: false })).error;
+      if (count < 20) expect(refused).toBeNull();
+    }
+    expect(refused?.hint).toBe("rate_limited");
+  });
+});
+
 describe("files", () => {
   const pdf = new Blob(["%PDF-1.4"], { type: "application/pdf" });
 

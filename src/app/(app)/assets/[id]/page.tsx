@@ -1,4 +1,4 @@
-import { BadgeIndianRupee, BellRing, Download, FileText, Pencil, Plus, ShieldQuestionMark, Wrench } from "lucide-react";
+import { BadgeIndianRupee, BellRing, Download, FileText, Pencil, Plus, ShieldQuestionMark, UserRoundCheck, Wrench } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -151,7 +151,8 @@ function AddLink({ href, children }: { href: string; children: React.ReactNode }
 
 function ServiceHistory({ asset }: TabProps) {
   const add = <AddLink href={`/service-history/new?asset=${asset.id}`}>{app.service.add}</AddLink>;
-  if (asset.service_records.length === 0) return <EmptyState icon={Wrench} title={t.serviceEmptyTitle} body={t.serviceEmptyBody}>{add}</EmptyState>;
+  const invite = <Button asChild variant="ghost"><Link href={`/technicians/new?asset=${asset.id}`}><UserRoundCheck aria-hidden />{app.technicians.invite}</Link></Button>;
+  if (asset.service_records.length === 0) return <EmptyState icon={Wrench} title={t.serviceEmptyTitle} body={t.serviceEmptyBody}>{add}{invite}</EmptyState>;
   const spent = totalSpend(asset.service_records.filter((record) => COUNTED_RECORDS.includes(record.approval_status)));
   return (
     <div className="max-w-3xl">
@@ -159,6 +160,7 @@ function ServiceHistory({ asset }: TabProps) {
         <p className="tabular-nums text-slate-600">{fill(app.service.spentOnAsset, { total: formatINR(spent) })}</p>
         <div className="flex flex-wrap gap-1.5">
           <Button asChild variant="ghost"><a href={`/service-history/export?asset=${asset.id}`} download><Download aria-hidden />{app.service.export}</a></Button>
+          {invite}
           {add}
         </div>
       </div>
