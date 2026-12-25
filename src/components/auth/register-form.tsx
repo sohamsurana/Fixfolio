@@ -10,6 +10,7 @@ import { fill, type Messages } from "@/i18n";
 import { authErrorMessage, emailErrorMessage, newPasswordErrorMessage } from "@/lib/auth/errors";
 import { checkEmail, checkFullName, checkNewPassword } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/client";
+import { useReady } from "@/lib/use-ready";
 import { PasswordInput } from "./password-input";
 
 const RESEND_WAIT_SECONDS = 60;
@@ -31,6 +32,8 @@ export function RegisterForm({
   disabled: boolean;
 }) {
   const [pending, setPending] = useState(false);
+  // Pressed any earlier, the browser would send the form itself and put the password in the address.
+  const ready = useReady();
   const [error, setError] = useState<string | null>(null);
   const [problems, setProblems] = useState<Problems>({});
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -116,7 +119,7 @@ export function RegisterForm({
           </div>
           {problems.consent && <p id="consent-message" className="mt-1.5 text-sm text-destructive-foreground">{problems.consent}</p>}
         </div>
-        <Button type="submit" size="lg" className="w-full" disabled={pending || disabled}>
+        <Button type="submit" size="lg" className="w-full" disabled={!ready || pending || disabled}>
           {pending ? t.register.submitting : t.register.submit}
         </Button>
       </form>

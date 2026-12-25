@@ -8,6 +8,7 @@ import { CategoryIcon } from "@/components/assets/category-icon";
 import { categoryTile } from "@/components/assets/category-picker";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Form } from "@/components/ui/form";
 import { FormActions, FormSection, TextField, useFields } from "@/components/ui/form-parts";
 import { Input, Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
@@ -66,7 +67,7 @@ export function BusinessForm({ t, isNew, categories, next, initial, initialCateg
 
   const text = { fields, messages: t.problems };
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-3xl">
+    <Form onSubmit={onSubmit} className="max-w-3xl">
       <FormSection title={p.sections.business}>
         <TextField {...text} name="business_name" label={p.business} hint={p.businessHint} autoComplete="organization" maxLength={160} className="sm:col-span-2" />
         <TextField {...text} name="contact_phone" label={p.phone} hint={p.phoneHint} type="tel" inputMode="tel" autoComplete="tel" />
@@ -115,6 +116,6 @@ export function BusinessForm({ t, isNew, categories, next, initial, initialCateg
       </FormSection>
       {error && <Notice tone="error" className="mb-4">{error}</Notice>}
       <FormActions><Button type="submit" size="lg" disabled={saving} className="flex-1 sm:flex-none">{saving ? t.common.saving : isNew ? p.submitNew : p.submit}</Button></FormActions>
-    </form>
+    </Form>
   );
 }

@@ -7,6 +7,7 @@ import { sendRecord } from "@/app/provider/actions";
 import { CostSection, useCosts } from "@/components/records/cost-section";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Form } from "@/components/ui/form";
 import { FormActions, FormSection, TextField, useFields } from "@/components/ui/form-parts";
 import { Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
@@ -62,7 +63,7 @@ export function RecordForm({ t, today, recordId, initial, initialParts }: {
 
   const text = { fields, messages: t.problems };
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-3xl">
+    <Form onSubmit={onSubmit} className="max-w-3xl">
       <FormSection title={s.sections.work}>
         <TextField {...text} name="service_date" label={s.date} type="date" max={today} />
         <Field id="service_type" label={s.type} error={problems.service_type && t.problems[problems.service_type]}>
@@ -88,6 +89,6 @@ export function RecordForm({ t, today, recordId, initial, initialParts }: {
         <Button type="submit" size="lg" disabled={sending} className="flex-1 sm:flex-none">{sending ? t.provider.sending : t.provider.send}</Button>
         <Button type="button" size="lg" variant="outline" disabled={sending} onClick={() => router.push(back)}>{t.common.cancel}</Button>
       </FormActions>
-    </form>
+    </Form>
   );
 }

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import { Notice } from "@/components/ui/notice";
 import type { Messages } from "@/i18n";
 import { saveProfile } from "@/lib/profile/actions";
@@ -50,11 +51,11 @@ export function ProfileForm({ t, common, email, initial }: {
 
   const shared = { t, values, problems, onChange };
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-5">
+    <Form onSubmit={onSubmit} className="space-y-5">
       {failed && <Notice tone="error">{common.failed}</Notice>}
       <PersonFields {...shared} email={email} />
       <HomeFields {...shared} />
       <Button type="submit" size="lg" disabled={saving} className="w-full sm:w-auto">{saving ? common.saving : common.save}</Button>
-    </form>
+    </Form>
   );
 }

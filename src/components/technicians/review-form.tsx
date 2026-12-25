@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { reviewRecord, type ReviewDecision } from "@/app/(app)/technicians/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Form } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Select } from "@/components/ui/select";
@@ -45,7 +46,7 @@ export function ReviewForm({ t, record, reminders }: {
 
   if (declining) {
     return (
-      <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void decide({ approve: false, note }); }}>
+      <Form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void decide({ approve: false, note }); }}>
         <Field id="note" label={t.review.declineTitle} hint={t.review.declineHint}>
           {(control) => <Textarea {...control} autoFocus maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} className="min-h-24" />}
         </Field>
@@ -54,12 +55,12 @@ export function ReviewForm({ t, record, reminders }: {
           <Button type="submit" size="lg" variant="destructive" disabled={working}>{working ? t.review.declining : t.review.declineConfirm}</Button>
           <Button type="button" size="lg" variant="outline" disabled={working} onClick={() => { setDeclining(false); setError(null); }}>{t.common.back}</Button>
         </div>
-      </form>
+      </Form>
     );
   }
 
   return (
-    <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); void decide({ approve: true, choice: { reminderId: reminderId || undefined, remindNext: remindNext && Boolean(record.nextServiceDate) } }); }}>
+    <Form className="space-y-5" onSubmit={(event) => { event.preventDefault(); void decide({ approve: true, choice: { reminderId: reminderId || undefined, remindNext: remindNext && Boolean(record.nextServiceDate) } }); }}>
       {reminders.length > 0 && (
         <Field id="reminder" label={t.service.finishes} hint={reminderId ? t.service.finishesHint : undefined}>
           {(control) => (
@@ -82,6 +83,6 @@ export function ReviewForm({ t, record, reminders }: {
         <Button type="submit" size="lg" disabled={working}>{working ? t.review.approving : t.review.approve}</Button>
         <Button type="button" size="lg" variant="outline" disabled={working} onClick={() => { setDeclining(true); setError(null); }}>{t.review.decline}</Button>
       </div>
-    </form>
+    </Form>
   );
 }

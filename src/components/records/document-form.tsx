@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { addDocument, updateDocument } from "@/app/(app)/documents/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Form } from "@/components/ui/form";
 import { ChosenFile, FileButton, FileMessage, FormActions, TextField, useFields } from "@/components/ui/form-parts";
 import { Notice } from "@/components/ui/notice";
 import { Select } from "@/components/ui/select";
@@ -78,7 +79,7 @@ export function DocumentForm({ t, assets, householdId, initial, id, backTo }: {
 
   const fileProblem = upload.problem === "missing" ? d.fileRequired : upload.problem ? t.form.fileProblems[upload.problem] : undefined;
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-3xl">
+    <Form onSubmit={onSubmit} className="max-w-3xl">
       <div className="grid gap-5 pb-6 sm:grid-cols-2">
         {!id && (
           <div className="sm:col-span-2">
@@ -119,6 +120,6 @@ export function DocumentForm({ t, assets, householdId, initial, id, backTo }: {
         </Button>
         <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => router.push(backTo)}>{t.common.cancel}</Button>
       </FormActions>
-    </form>
+    </Form>
   );
 }

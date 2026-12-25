@@ -9,9 +9,11 @@ import { fill, type Messages } from "@/i18n";
 import { authErrorMessage, emailErrorMessage } from "@/lib/auth/errors";
 import { checkEmail } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/client";
+import { useReady } from "@/lib/use-ready";
 
 export function ForgotPasswordForm({ t, disabled }: { t: Messages["auth"]; disabled: boolean }) {
   const [pending, setPending] = useState(false);
+  const ready = useReady();
   const [error, setError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export function ForgotPasswordForm({ t, disabled }: { t: Messages["auth"]; disab
       <Field id="email" label={t.email} error={emailError}>
         {(field) => <Input {...field} name="email" type="email" autoComplete="email" autoCapitalize="none" />}
       </Field>
-      <Button type="submit" size="lg" className="w-full" disabled={pending || disabled}>
+      <Button type="submit" size="lg" className="w-full" disabled={!ready || pending || disabled}>
         {pending ? t.forgot.submitting : t.forgot.submit}
       </Button>
     </form>

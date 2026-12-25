@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { saveServiceRecord } from "@/app/(app)/service-history/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Form } from "@/components/ui/form";
 import { ChosenFile, FileButton, FileMessage, FormActions, FormSection, TextField, useFields } from "@/components/ui/form-parts";
 import { Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
@@ -98,7 +99,7 @@ export function ServiceForm({ t, assets, householdId, today, initial, initialPar
 
   const text = { fields, messages: t.problems };
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-3xl">
+    <Form onSubmit={onSubmit} className="max-w-3xl">
       <FormSection title={s.sections.work}>
         <AssetSelect
           assets={assets} value={values.asset_id} onChange={(id) => { change("asset_id", id); setReminderId(""); }}
@@ -175,6 +176,6 @@ export function ServiceForm({ t, assets, householdId, today, initial, initialPar
         </Button>
         <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => router.push(backTo ?? "/service-history")}>{t.common.cancel}</Button>
       </FormActions>
-    </form>
+    </Form>
   );
 }

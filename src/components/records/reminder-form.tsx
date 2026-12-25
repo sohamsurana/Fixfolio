@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { saveReminder } from "@/app/(app)/reminders/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Form } from "@/components/ui/form";
 import { FormActions, TextField, useFields } from "@/components/ui/form-parts";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
@@ -55,7 +56,7 @@ export function ReminderForm({ t, assets, initial, initialAlerts, id = null, bac
 
   const text = { fields, messages: t.problems };
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-3xl">
+    <Form onSubmit={onSubmit} className="max-w-3xl">
       <div className="grid gap-5 pb-6 sm:grid-cols-2">
         <AssetSelect
           assets={assets} value={values.asset_id} onChange={(value) => change("asset_id", value)} label={t.records.asset}
@@ -84,6 +85,6 @@ export function ReminderForm({ t, assets, initial, initialAlerts, id = null, bac
         <Button type="submit" size="lg" disabled={saving} className="flex-1 sm:flex-none">{saving ? t.common.saving : r.submit}</Button>
         <Button type="button" size="lg" variant="outline" disabled={saving} onClick={() => router.push(backTo)}>{t.common.cancel}</Button>
       </FormActions>
-    </form>
+    </Form>
   );
 }

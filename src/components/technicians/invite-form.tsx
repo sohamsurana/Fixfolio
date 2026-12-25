@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { inviteTechnician } from "@/app/(app)/technicians/actions";
 import { AssetSelect } from "@/components/records/asset-select";
 import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import { TextField, useFields } from "@/components/ui/form-parts";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
@@ -43,7 +44,7 @@ export function InviteForm({ t, assets, assetId }: { t: T; assets: AssetName[]; 
   if (link) return <InviteLink t={f} link={link} name={values.name.trim()} asset={asset} />;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-xl space-y-6">
+    <Form onSubmit={onSubmit} className="max-w-xl space-y-6">
       <AssetSelect
         assets={assets} value={values.asset_id} onChange={(id) => change("asset_id", id)}
         label={t.records.asset} none={t.records.chooseAsset} error={problems.asset_id && t.problems[problems.asset_id]}
@@ -91,7 +92,7 @@ export function InviteForm({ t, assets, assetId }: { t: T; assets: AssetName[]; 
         <Button type="submit" size="lg" disabled={working} className="flex-1 sm:flex-none">{working ? f.working : f.submit}</Button>
         <Button asChild size="lg" variant="outline"><Link href="/technicians">{t.common.cancel}</Link></Button>
       </div>
-    </form>
+    </Form>
   );
 }
 
