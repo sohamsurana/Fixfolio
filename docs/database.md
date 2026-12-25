@@ -47,4 +47,6 @@ Supabase Cron runs `private.run_daily_reminders()` at 02:30 UTC, which is 8:00 i
 
 ## Files
 
+A document can carry its bill's number and tax (`invoice_number`, `tax_amount`). `private.ai_scans` counts AI readings per person and day, and holds nothing from the bills. Only `claim_ai_scan()` can touch it.
+
 The `documents` bucket takes PDF, JPEG and PNG files up to 10 MB. The `asset-images` bucket takes JPEG, PNG and WebP files up to 5 MB. Both are private, and each file's path starts with its household's id.

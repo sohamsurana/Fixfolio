@@ -40,7 +40,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       title: "Companies that process data for us",
-      body: ["Supabase stores accounts, records and files. The company that hosts this website also handles your requests to it. If you keep reminder emails on, Brevo delivers them, and receives your name, your email address and what the reminder says. They act on our instructions, and may process data outside India."],
+      body: ["Supabase stores accounts, records and files. The bill scanner reads bills on your own device. If this website offers AI reading and you press its button, the text of that bill goes to OpenAI. The company that hosts this website also handles your requests to it. If you keep reminder emails on, Brevo delivers them, and receives your name, your email address and what the reminder says. They act on our instructions, and may process data outside India."],
     },
     {
       title: "Cookies",

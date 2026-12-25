@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getMessages } from "@/i18n";
 import { listAssets } from "@/lib/assets/data";
 import { readFilters } from "@/lib/assets/filter";
+import { todayInIndia } from "@/lib/dates";
 
 const { assets: t, warranty, nav } = getMessages().app;
 export const metadata: Metadata = { title: t.title };
@@ -29,7 +30,7 @@ export default async function AssetsPage({ searchParams }: PageProps<"/assets">)
       <PageHeader title={t.title}>
         <Button asChild className="hidden sm:inline-flex lg:hidden"><Link href="/assets/new"><Plus aria-hidden />{nav.add}</Link></Button>
       </PageHeader>
-      <AssetBrowser assets={assets} initial={readFilters(params)} t={{ assets: t, warranty }} />
+      <AssetBrowser assets={assets} initial={readFilters(params)} today={todayInIndia()} t={{ assets: t, warranty }} />
     </>
   );
 }

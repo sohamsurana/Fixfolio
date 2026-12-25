@@ -173,6 +173,7 @@ test("search, filters and the dashboard use what is saved", async ({ page, isMob
 
   await page.getByRole("link", { name: "Warranty ended", exact: true }).click();
   await expect(page.getByText("Showing 1 of 3")).toBeVisible();
+  if (isMobile) await page.getByRole("button", { name: "Filters, 1 on" }).click();
   await page.getByLabel("Warranty").selectOption("");
   await page.getByLabel("Search assets").fill("sb-15 bedroom");
   await expect(page.getByText("Showing 1 of 3")).toBeVisible();

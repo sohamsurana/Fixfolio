@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format";
 import { DeleteRecord } from "./delete-record";
 
 type T = Pick<Messages["app"], "documents" | "documentKinds" | "asset" | "records" | "common">;
-type Row = { id: string; kind: string; file_name: string; size_bytes: number; created_at: string; asset?: { id: string; name: string } | null };
+type Row = { id: string; kind: string; file_name: string; size_bytes: number; created_at: string; invoice_number: string | null; asset?: { id: string; name: string } | null };
 
 const icons: Record<string, LucideIcon> = { invoice: ReceiptIndianRupee, receipt: ReceiptIndianRupee, warranty_card: ShieldCheck, manual: BookOpen };
 
@@ -28,8 +28,8 @@ export function DocumentList({ documents, t }: { documents: Row[]; t: T }) {
                   ? <Link href={`/assets/${document.asset.id}?tab=documents`} className="block w-fit max-w-full truncate text-sm text-slate-600 hover:underline">{document.asset.name}</Link>
                   : <p className="text-sm text-slate-600">{t.documents.wholeHome}</p>
               )}
-              <p className="text-sm tabular-nums text-muted-foreground">
-                {[t.documentKinds[document.kind as keyof typeof t.documentKinds], formatFileSize(document.size_bytes), formatDate(document.created_at)].join(" · ")}
+              <p className="text-sm tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
+                {[t.documentKinds[document.kind as keyof typeof t.documentKinds], document.invoice_number && fill(t.documents.numberShort, { number: document.invoice_number }), formatFileSize(document.size_bytes), formatDate(document.created_at)].filter(Boolean).join(" · ")}
               </p>
             </div>
             <div className="flex shrink-0">

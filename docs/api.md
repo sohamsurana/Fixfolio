@@ -42,6 +42,18 @@ Server actions in `src/app/(app)/assets/actions.ts`. Each one checks who is sign
 
 `input` is the form's text, checked by `src/lib/assets/validation.ts` in the browser and again on the server. Files go straight from the browser to private storage first, so large bills don't pass through the web server. `files` then carries only their paths, and the server asks storage for the real type and size.
 
+A scanned bill arrives in `files.bill` with its number and tax. `files.warrantyFromBill` records that the warranty dates came from the bill. `loadAssetInput(id)` returns a saved asset as form text, for adding a bill to it.
+
+## Bill scanner
+
+The browser reads the file itself (`src/lib/scan/read-file.ts`) and saves through the asset actions, only after the person confirms.
+
+`readBillWithAi(text)` in `src/app/(app)/assets/scan/actions.ts` is the optional AI reading. It does nothing without `OPENAI_API_KEY`. It checks who is signed in, asks the database function `claim_ai_scan()` for one of the day's 20 readings, and then sends the text to OpenAI with storage turned off.
+
+## `GET /assets/search`
+
+The household's assets as JSON, for the search box, which filters them in the browser. Never cached.
+
 ## Actions for records
 
 They follow the same pattern as the asset actions: check who is signed in, check the input again, then write under the access rules.

@@ -12,7 +12,7 @@ import { Select } from "@/components/ui/select";
 import { fill, type Messages } from "@/i18n";
 import type { AssetName } from "@/lib/assets/data";
 import { formatFileSize } from "@/lib/assets/files";
-import { checkDocument, documentFields, documentKinds, type DocumentInput } from "@/lib/documents/validation";
+import { checkDocument, documentFields, documentKinds, isBill, type DocumentInput } from "@/lib/documents/validation";
 import type { FieldProblem } from "@/lib/forms/checks";
 import { AssetSelect } from "./asset-select";
 import { useDocumentUpload } from "./use-document-upload";
@@ -99,6 +99,12 @@ export function DocumentForm({ t, assets, householdId, initial, id, backTo }: {
             </Select>
           )}
         </Field>
+        {isBill(values.kind) && (
+          <>
+            <TextField fields={fields} messages={t.problems} name="invoice_number" label={d.billNumber} maxLength={60} autoCapitalize="characters" autoCorrect="off" spellCheck={false} />
+            <TextField fields={fields} messages={t.problems} name="tax_amount" label={d.tax} inputMode="decimal" />
+          </>
+        )}
         <AssetSelect
           assets={assets} value={values.asset_id} label={t.records.asset} none={d.noAsset} className="sm:col-span-2"
           // A warranty belongs to one asset, so the link to it can't follow the paper elsewhere.

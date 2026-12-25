@@ -44,3 +44,6 @@ next-env.d.ts
 # tests
 /test-results/
 /playwright-report/
+
+# the bill scanner's files, copied from node_modules before dev and build
+/public/scanner/

@@ -5,8 +5,8 @@ import { checkBill, discardUpload, uploadFile, type FileProblem } from "@/lib/as
 type Chosen = { file: File; path?: string };
 
 /** One bill, card or receipt, sent straight to private storage when the form is saved. */
-export function useDocumentUpload(householdId: string) {
-  const [chosen, setChosen] = useState<Chosen | null>(null);
+export function useDocumentUpload(householdId: string, initial?: File) {
+  const [chosen, setChosen] = useState<Chosen | null>(initial ? { file: initial } : null);
   const [problem, setProblem] = useState<FileProblem | "missing" | null>(null);
 
   function replace(next: Chosen | null) {

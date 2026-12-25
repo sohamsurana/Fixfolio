@@ -29,7 +29,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const [viewer, data, { notice }] = await Promise.all([requireViewer(), getDashboard(), searchParams]);
   const { assets, records, reminders, activity } = data;
   const title = fill(t.greeting, { name: viewer.profile.full_name ?? "" });
-  const quickActions = <Panel title={t.quick.title}><QuickActions t={t.quick} comingSoon={app.common.comingSoon} /></Panel>;
+  const quickActions = <Panel title={t.quick.title}><QuickActions t={t.quick} /></Panel>;
 
   if (assets.length === 0) {
     return (
@@ -59,7 +59,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     { label: t.stats.covered, value: assets.filter(({ warranty }) => warranty.state === "active" || warranty.state === "expiring").length },
     { label: t.stats.expired, value: assets.filter(({ warranty }) => warranty.state === "expired").length, href: "/assets?warranty=expired" },
     { label: t.stats.maintenance, value: upcoming.filter((item) => item.kind === "maintenance").length, note: t.stats.maintenanceNote },
-    { label: t.stats.spent, value: formatINR(totalSpend(records)) },
+    { label: t.stats.spent, value: formatINR(totalSpend(records)), href: "/analytics" },
   ];
 
   return (
@@ -99,6 +99,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             ) : (
               <ChartEmpty text={records.length > 0 ? t.charts.emptyYear : t.charts.empty} />
             )}
+            {records.length > 0 && <Link href="/analytics" className="mt-2 inline-block py-1.5 text-sm font-medium text-brand hover:underline">{app.analytics.see}</Link>}
           </Panel>
           <div className="grid min-w-0 gap-5 max-lg:order-3 md:grid-cols-2">
             <Panel title={t.charts.categories}><BarList bars={countByCategory(assets)} format={(value) => value.toLocaleString("en-IN")} /></Panel>

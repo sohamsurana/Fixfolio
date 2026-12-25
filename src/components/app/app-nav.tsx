@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, Ellipsis, FileText, House, Package, Plus, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, ChartColumn, Ellipsis, FileText, House, Package, Plus, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog } from "radix-ui";
@@ -17,15 +17,17 @@ const destinations = (t: Labels) => ({
   service: { href: "/service-history", label: t.service, icon: Wrench },
   reminders: { href: "/reminders", label: t.reminders, icon: BellRing },
   documents: { href: "/documents", label: t.documents, icon: FileText },
+  analytics: { href: "/analytics", label: t.analytics, icon: ChartColumn },
   profile: { href: "/profile", label: t.profile, icon: UserRound },
 }) satisfies Record<string, Item>;
 
 function useIsCurrent() {
   const pathname = usePathname();
   return (href: string) =>
+    // Scanning is another way to add, so it belongs to "Add" and not to "Assets".
     href === "/assets/new"
-      ? pathname === href
-      : pathname === href || (pathname.startsWith(`${href}/`) && pathname !== "/assets/new");
+      ? pathname === href || pathname === "/assets/scan"
+      : pathname === href || (pathname.startsWith(`${href}/`) && pathname !== "/assets/new" && pathname !== "/assets/scan");
 }
 
 export function SideNav({ t }: { t: Labels }) {
@@ -68,9 +70,9 @@ const tabStyles =
 export function TabBar({ t }: { t: Labels }) {
   const isCurrent = useIsCurrent();
   const [open, setOpen] = useState(false);
-  const { dashboard, assets, reminders, service, documents, profile } = destinations(t);
+  const { dashboard, assets, reminders, service, documents, analytics, profile } = destinations(t);
   const items: Item[] = [dashboard, assets, { href: "/assets/new", label: t.addShort, icon: Plus }, reminders];
-  const more: Item[] = [service, documents, profile];
+  const more: Item[] = [service, documents, analytics, profile];
   return (
     <nav aria-label={t.label} className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid h-16 max-w-lg grid-cols-5">

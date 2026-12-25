@@ -56,11 +56,11 @@ from public.assets a join (values
 ) as v (name, ago, type, work, labour, parts) on v.name = a.name
 where a.created_by = '11111111-1111-4111-8111-111111111111';
 
-insert into public.maintenance_reminders (household_id, asset_id, created_by, title, due_date, repeat_every, repeat_unit)
-select a.household_id, a.id, a.created_by, v.title, current_date + v.due, 6, 'month'
+insert into public.maintenance_reminders (household_id, asset_id, created_by, title, due_date, repeat_every, repeat_unit, estimated_cost)
+select a.household_id, a.id, a.created_by, v.title, current_date + v.due, 6, 'month', v.cost
 from public.assets a join (values
-  ('RO water purifier', 'Change RO filters', -5), ('Bedroom AC', 'AC service', 45)
-) as v (name, title, due) on v.name = a.name
+  ('RO water purifier', 'Change RO filters', -5, 1350), ('Bedroom AC', 'AC service', 45, null)
+) as v (name, title, due, cost) on v.name = a.name
 where a.created_by = '11111111-1111-4111-8111-111111111111';
 
 -- As if they had been set two months ago, so that there are alerts to look at.

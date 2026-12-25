@@ -1,11 +1,13 @@
+import { enInsights } from "./en-insights";
 import { enRecords } from "./en-records";
 
 /** Text for the signed-in app. Kept apart from the public pages so each stays easy to translate. */
 export const enApp = {
   ...enRecords,
+  ...enInsights,
   nav: {
     label: "Main", dashboard: "Dashboard", assets: "Assets", add: "Add asset", addShort: "Add", profile: "Profile",
-    service: "Service history", reminders: "Reminders", documents: "Documents", notifications: "Notifications", more: "More", closeMore: "Close",
+    service: "Service history", analytics: "Spending", reminders: "Reminders", documents: "Documents", notifications: "Notifications", more: "More", closeMore: "Close",
   },
   common: {
     save: "Save changes",
@@ -112,6 +114,17 @@ export const enApp = {
     noMatchTitle: "Nothing matches",
     noMatchBody: "Try fewer words, or clear the filters to see everything.",
     clearFilters: "Clear filters",
+    filters: "Filters",
+    filtersOn: "Filters, {count} on",
+    year: "Bought in",
+    anyYear: "Bought any year",
+    noYear: "No purchase date",
+    service: "Service",
+    anyService: "Any service",
+    services: { due: "Service due or overdue", recent: "Serviced in the last year", older: "Last serviced over a year ago", never: "No service recorded" },
+    added: "Added",
+    anyAdded: "Added any time",
+    addedDays: "Added in the last 30 days",
     emptyTitle: "Nothing added yet",
     emptyBody: "Each thing you add gets its own page for its bill, warranty and repairs. Start with the one you worry about most.",
     emptyAction: "Add your first asset",

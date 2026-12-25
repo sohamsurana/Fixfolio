@@ -26,6 +26,8 @@ export default async function NewDocumentPage({ searchParams }: PageProps<"/docu
         initial={{
           file_name: "",
           kind: documentKinds.find((kind) => kind === params.kind) ?? "invoice",
+          invoice_number: "",
+          tax_amount: "",
           asset_id: asset?.id ?? "",
           warranty_id: warranty?.id ?? "",
         }}
