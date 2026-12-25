@@ -1,13 +1,15 @@
 import { enInsights } from "./en-insights";
 import { enRecords } from "./en-records";
+import { enTechnicians } from "./en-technicians";
 
 /** Text for the signed-in app. Kept apart from the public pages so each stays easy to translate. */
 export const enApp = {
   ...enRecords,
   ...enInsights,
+  ...enTechnicians,
   nav: {
     label: "Main", dashboard: "Dashboard", assets: "Assets", add: "Add asset", addShort: "Add", profile: "Profile",
-    service: "Service history", analytics: "Spending", reminders: "Reminders", documents: "Documents", notifications: "Notifications", more: "More", closeMore: "Close",
+    service: "Service history", analytics: "Spending", reminders: "Reminders", documents: "Documents", technicians: "Technicians", provider: "Technician area", notifications: "Notifications", more: "More", closeMore: "Close",
   },
   common: {
     save: "Save changes",

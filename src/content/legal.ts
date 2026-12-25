@@ -36,7 +36,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       title: "Who can see your records",
-      body: ["Your household records are visible to you and to members of your household. A technician or a buyer sees something only if you choose to share it. We look at your records only if you ask for help that needs it, or if the law requires it."],
+      body: ["Your household records are visible to you and to members of your household. A technician sees something only if you invite them, and only for one asset and for the time you choose: your name, the asset's name, category, brand, model and serial number, and its past service without costs if you allow it. You can end that at any time. They keep the records they wrote, without your name. Customers who have invited a technician see that technician's business name, phone number, email address and city, and keep them with the records. A buyer sees something only if you choose to share it. We look at your records only if you ask for help that needs it, or if the law requires it."],
     },
     {
       title: "Companies that process data for us",

@@ -1,6 +1,5 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -8,25 +7,22 @@ import { saveServiceRecord } from "@/app/(app)/service-history/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { ChosenFile, FileButton, FileMessage, FormActions, FormSection, TextField, useFields } from "@/components/ui/form-parts";
-import { Input, Textarea } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Select } from "@/components/ui/select";
 import { fill, type Messages } from "@/i18n";
 import type { AssetName } from "@/lib/assets/data";
 import { formatFileSize } from "@/lib/assets/files";
-import { parseRupees } from "@/lib/assets/validation";
 import type { FieldProblem } from "@/lib/forms/checks";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import {
-  addRupees, checkService, isBlankPart, MAX_PARTS, partsTotal, serviceFields, serviceTypes,
-  type PartInput, type PartProblems, type ServiceInput, type ServiceProblems,
+  checkService, serviceFields, serviceTypes, type PartInput, type PartProblems, type ServiceInput, type ServiceProblems,
 } from "@/lib/service/validation";
 import { AssetSelect } from "./asset-select";
+import { CostSection, useCosts } from "./cost-section";
 import { useDocumentUpload } from "./use-document-upload";
 
 type OpenReminder = { id: string; asset_id: string; title: string; due_date: string };
-type PartRow = PartInput & { key: number };
-const blankPart = (key: number): PartRow => ({ key, name: "", quantity: "1", unit_cost: "" });
 
 export function ServiceForm({ t, assets, householdId, today, initial, initialParts = [], reminders = [], record, backTo }: {
   t: Pick<Messages["app"], "service" | "records" | "problems" | "common" | "serviceTypes" | "form">;
@@ -46,10 +42,7 @@ export function ServiceForm({ t, assets, householdId, today, initial, initialPar
   const s = t.service;
   const fields = useFields<(typeof serviceFields)[number], FieldProblem>(initial, serviceFields);
   const { values, change } = fields;
-  const [parts, setParts] = useState<PartRow[]>(() => initialParts.map((part, key) => ({ ...part, key })));
-  const [partProblems, setPartProblems] = useState<PartProblems>({});
-  // The parts' cost follows the list until someone types their own figure.
-  const [ownPartsCost, setOwnPartsCost] = useState(Boolean(initial.parts_cost));
+  const costs = useCosts(fields, initialParts);
   const [reminderId, setReminderId] = useState("");
   const [remindNext, setRemindNext] = useState(true);
   const receipt = useDocumentUpload(householdId);
@@ -58,32 +51,19 @@ export function ServiceForm({ t, assets, householdId, today, initial, initialPar
   const busy = stage !== "idle";
 
   const choices = reminders.filter((reminder) => reminder.asset_id === values.asset_id);
-  const amount = (text: string) => parseRupees(text) ?? 0;
-  const total = addRupees(amount(values.labour_charges), amount(values.parts_cost), amount(values.other_charges));
-
-  function changeParts(next: PartRow[]) {
-    setParts(next);
-    setPartProblems({});
-    if (!ownPartsCost) change("parts_cost", partsTotal(next)?.toString() ?? "");
-  }
-  const changePart = (key: number, field: keyof PartInput, value: string) =>
-    changeParts(parts.map((part) => (part.key === key ? { ...part, [field]: value } : part)));
 
   function showProblems(found: ServiceProblems, foundParts: PartProblems) {
     fields.show(found);
-    setPartProblems(foundParts);
+    // Fields come first. A part gets the focus only when nothing else is wrong.
+    costs.show(foundParts, Object.keys(found).length === 0);
     setError(t.form.fixProblems);
-    const [firstPart] = Object.entries(foundParts);
-    if (Object.keys(found).length === 0 && firstPart) document.getElementById(`part-${firstPart[0]}-${Object.keys(firstPart[1])[0]}`)?.focus();
   }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
     setError(null);
-    // Rows left empty go away, so that places in the list match what the server sees.
-    const filled = parts.filter((part) => !isBlankPart(part));
-    setParts(filled);
+    const filled = costs.takeFilled();
     const checked = checkService(values, filled, today);
     if (!checked.ok) return showProblems(checked.problems, checked.partProblems);
 
@@ -143,64 +123,7 @@ export function ServiceForm({ t, assets, householdId, today, initial, initialPar
         <TextField {...text} name="provider_phone" label={s.phone} type="tel" inputMode="tel" />
       </FormSection>
 
-      <FormSection title={s.sections.cost}>
-        <fieldset className="sm:col-span-2">
-          <legend className="text-sm font-medium">{s.parts}</legend>
-          {parts.length === 0 && <p className="mt-1 text-sm text-muted-foreground">{s.partsHint}</p>}
-          <ul className="mt-2 space-y-4 sm:space-y-2.5">
-            {parts.map((part, index) => {
-              const problems = partProblems[index] ?? {};
-              const input = (field: keyof PartInput, label: string, props: React.ComponentProps<"input">) => {
-                const id = `part-${index}-${field}`;
-                const problem = problems[field];
-                return (
-                  <div className={props.className}>
-                    <label htmlFor={id} className={`mb-1 block text-sm text-muted-foreground ${index > 0 ? "sm:sr-only" : ""}`}>{label}</label>
-                    <Input
-                      {...props} id={id} autoComplete="off" value={part[field]} className=""
-                      aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-message` : undefined}
-                      onChange={(event) => changePart(part.key, field, event.target.value)}
-                    />
-                    {problem && <p id={`${id}-message`} className="mt-1 text-sm text-destructive-foreground">{t.problems[problem]}</p>}
-                  </div>
-                );
-              };
-              return (
-                <li key={part.key} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.75rem] items-start gap-x-2.5 gap-y-2 sm:grid-cols-[minmax(0,1fr)_5.5rem_8rem_2.75rem]">
-                  {input("name", s.partName, { className: "col-span-3 sm:col-span-1", maxLength: 200 })}
-                  {input("quantity", s.quantity, { inputMode: "numeric" })}
-                  {input("unit_cost", s.unitCost, { inputMode: "decimal" })}
-                  <Button
-                    type="button" variant="ghost" size="icon" aria-label={fill(s.removePart, { number: index + 1 })}
-                    onClick={() => changeParts(parts.filter((other) => other.key !== part.key))}
-                    className={index > 0 ? "mt-6 sm:mt-0" : "mt-6"}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-          {parts.length < MAX_PARTS && (
-            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setParts([...parts, blankPart(Math.max(0, ...parts.map((part) => part.key + 1)))])}>
-              <Plus aria-hidden />{s.addPart}
-            </Button>
-          )}
-        </fieldset>
-        <div className="grid gap-5 sm:col-span-2 sm:grid-cols-3">
-          <TextField {...text} name="labour_charges" label={s.labour} inputMode="decimal" />
-          <TextField
-            name="parts_cost" label={s.partsCost} inputMode="decimal" messages={t.problems}
-            hint={!ownPartsCost && values.parts_cost ? s.partsCostHint : undefined}
-            fields={{ ...fields, change: (name, value) => { setOwnPartsCost(value !== ""); change(name, value); } }}
-          />
-          <TextField {...text} name="other_charges" label={s.other} hint={s.otherHint} inputMode="decimal" />
-        </div>
-        <p className="flex items-baseline justify-between gap-4 border-t border-slate-300 pt-3 sm:col-span-2">
-          <span>{s.totalLabel}</span>
-          <output className="text-lg font-semibold tabular-nums">{formatINR(total)}</output>
-        </p>
-      </FormSection>
+      <CostSection t={t} fields={fields} costs={costs} />
 
       <FormSection title={s.sections.next}>
         <TextField {...text} name="next_service_date" label={s.nextDate} hint={s.nextDateHint} type="date" min={values.service_date || undefined} />

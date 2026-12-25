@@ -1,14 +1,16 @@
 "use client";
 
-import { BellRing, ShieldCheck } from "lucide-react";
+import { BellRing, ClipboardCheck, ShieldCheck, UserRoundCheck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { markRead } from "@/app/(app)/notifications/actions";
 import { Badge } from "@/components/ui/badge";
 
+const icons: Record<string, LucideIcon> = { warranty: ShieldCheck, access: UserRoundCheck, service_record: ClipboardCheck };
+
 export function NotificationItem({ id, href, text, asset, date, kind, unread, newLabel }: {
   id: string; href: string; text: string; asset?: string; date: string; kind: string; unread: boolean; newLabel: string;
 }) {
-  const Icon = kind === "warranty" ? ShieldCheck : BellRing;
+  const Icon = icons[kind] ?? BellRing;
   return (
     <li>
       <Link href={href} onClick={() => { if (unread) void markRead(id).catch(() => undefined); }} className="group flex items-start gap-3 py-3.5">

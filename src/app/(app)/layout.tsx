@@ -9,6 +9,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { getMessages, plural } from "@/i18n";
 import { requireViewer } from "@/lib/auth/viewer";
 import { countUnread } from "@/lib/notifications/data";
+import { getTechnician } from "@/lib/provider/data";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -23,7 +24,8 @@ function SignOut({ label, className }: { label: string; className?: string }) {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const viewer = await requireViewer();
   const { common, app } = getMessages();
-  const count = await countUnread();
+  const [count, technician] = await Promise.all([countUnread(), getTechnician()]);
+  const isTechnician = technician !== null;
   const bell = { label: app.nav.notifications, unread: count > 0 ? plural(app.notifications.unread, count) : null };
   return (
     <div className="flex-1 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -36,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Button asChild className="mt-2.5">
           <Link href="/assets/new"><Plus aria-hidden />{app.nav.add}</Link>
         </Button>
-        <div className="mt-6"><SideNav t={app.nav} /></div>
+        <div className="mt-6"><SideNav t={app.nav} isTechnician={isTechnician} /></div>
         <div className="mt-auto border-t pt-4">
           <p className="truncate px-3 text-sm font-medium" title={viewer.household.name}>{viewer.household.name}</p>
           <p className="truncate px-3 text-sm text-muted-foreground" title={viewer.email}>{viewer.email}</p>
@@ -51,7 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
       </div>
-      <TabBar t={app.nav} />
+      <TabBar t={app.nav} isTechnician={isTechnician} />
       <Toaster />
     </div>
   );

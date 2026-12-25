@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: t.title };
 
 /** Words the alert from its details, so it can be shown in any language later. */
 function wording({ kind, title, details }: NotificationRow) {
-  const { asset_name: asset, date, warranty_type: type } = (details ?? {}) as Record<string, string | undefined>;
+  const { asset_name: asset, date, warranty_type: type, event, business } = (details ?? {}) as Record<string, string | undefined>;
+  if (event === "accepted" || event === "sent") return { text: fill(t[event], { business: business ?? "" }), asset };
   if (!date) return { text: title, asset };
   const template = kind === "warranty" ? (type === "extended" ? t.warrantyExtended : t.warranty) : t.maintenance;
   return { text: fill(template, { title, date: formatDate(date) }), asset };

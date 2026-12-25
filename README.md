@@ -8,7 +8,7 @@ Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Supabase (databa
 
 ## What works today
 
-Fixfolio is built in seven phases. **Phases 1 to 4** are done.
+Fixfolio is built in seven phases. **Phases 1 to 5** are done.
 
 - Public pages, sign-up with email confirmation, login, logout and password reset
 - The full database, with access rules that keep each household's data separate
@@ -23,8 +23,9 @@ Fixfolio is built in seven phases. **Phases 1 to 4** are done.
 - Documents: bills, warranty cards and manuals for one asset or the whole home
 - Warranties: more than one for each asset, with cover, the warranty card and alerts before the end date
 - Maintenance reminders that can repeat, and notifications in the app every morning. Emails start once [Brevo is set up](#reminder-emails)
+- Technicians: invite one to a single asset with a private link, for as long as you choose, and approve or decline each record they send. They have their own area at `/provider`
 
-Technicians, resale links and payments come in later phases. Until then the app marks them "Coming soon". `src/config/features.ts` holds the switches for the public pages.
+Resale links and payments come in later phases. Until then the app marks them "Coming soon". `src/config/features.ts` holds the switches for the public pages.
 
 ## Run it on your computer
 
@@ -51,7 +52,8 @@ npm run db:reset    # rebuilds the database and adds a demo account
 npm run dev
 ```
 
-- Demo account: `demo@fixfolio.test` / `fixfolio-demo-1` (local only), with five made-up assets, their service records and two notifications
+- Demo account: `demo@fixfolio.test` / `fixfolio-demo-1` (local only), with five made-up assets, their service records and notifications
+- Demo technician: `technician@fixfolio.test`, same password, with access to one of those assets and a record waiting for approval
 - Emails the app sends: <http://127.0.0.1:54324>
 - Database browser: <http://127.0.0.1:54323>
 
@@ -70,6 +72,14 @@ npm run dev
 **Email.** Supabase's built-in email service only delivers to members of your own Supabase team, and only a few messages an hour. That is enough to try the app yourself. Real users need an SMTP provider connected under Authentication. The free Brevo account below can do that too: enter its SMTP details there.
 
 **Email templates (recommended).** If the dashboard lets you edit them, paste `supabase/templates/confirmation.html` into "Confirm signup" and `supabase/templates/recovery.html` into "Reset password". Their links work on any device. Supabase's default links also work, but only sign you in when opened in the browser that asked for them.
+
+## Technicians
+
+Invitations need no email service. The customer creates a link and sends it themselves, on WhatsApp or any other way. It works once, within 7 days, and only its hash is stored.
+
+To try both sides on one computer, open the link in a private browser window and log in there as a different user. A link made on `localhost` opens only on that computer.
+
+What a technician can see, and what happens when access ends, is in [docs/database.md](docs/database.md#technicians-and-consent). Fixfolio doesn't check who technicians are, and the app says so.
 
 ## Bill scanner
 
@@ -105,7 +115,7 @@ Supabase pauses free projects that nobody uses for a week, and the job stops wit
 
 ## Database changes
 
-Every change is a file in `supabase/migrations`. To apply new ones to a hosted project:
+Every change is a file in `supabase/migrations`. **Apply new ones before you run or deploy the version that brings them.** If the Technicians pages say that the database needs an update, this step was missed. To apply new ones to a hosted project:
 
 ```bash
 npx supabase login
@@ -155,6 +165,10 @@ These variables are built into the site, so redeploy after changing one. Vercel'
 - Contact form messages are saved in the `contact_messages` table. Read them in the Supabase table editor; nothing is emailed yet.
 - Reminder emails have only been tested against a stand-in for Brevo, never with a real account.
 - The bill scanner has only been tested on made-up bills. It reads English print, not handwriting or Hindi, and only the first 3 pages. A PDF from the shop reads best; from a photo, expect to correct some details.
+- News about technicians and their records appears in the app only. It is not emailed.
+- A technician can't attach a photo or a bill to a record. The customer can add it under Documents.
+- With the email templates above, someone who signs up from an invitation has to open the link again after confirming their email.
+- The Technician plan's price isn't charged until phase 6, so the technician area is free.
 - Alerts go out once a day. If a run is missed, the next one catches up on the past week.
 - Warranty and reminder dates follow Indian time.
 - The interface is in English only.

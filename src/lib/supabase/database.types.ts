@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "access_permissions": {
                   Row: {
-                    "accepted_at": string | null,"asset_id": string,"can_view_history": boolean,"created_at": string,"expires_at": string,"granted_by": string | null,"household_id": string,"id": string,"invited_email": string | null,"revoked_at": string | null,"technician_id": string | null,"updated_at": string
+                    "accepted_at": string | null,"access_days": number | null,"asset_id": string,"can_view_history": boolean,"created_at": string,"expires_at": string,"granted_by": string | null,"household_id": string,"id": string,"invite_name": string | null,"invited_email": string | null,"revoked_at": string | null,"technician_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"asset_id": string,"can_view_history"?: boolean,"created_at"?: string,"expires_at": string,"granted_by"?: string | null,"household_id": string,"id"?: string,"invited_email"?: string | null,"revoked_at"?: string | null,"technician_id"?: string | null,"updated_at"?: string
+                    "accepted_at"?: string | null,"access_days"?: number | null,"asset_id": string,"can_view_history"?: boolean,"created_at"?: string,"expires_at": string,"granted_by"?: string | null,"household_id": string,"id"?: string,"invite_name"?: string | null,"invited_email"?: string | null,"revoked_at"?: string | null,"technician_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"asset_id"?: string,"can_view_history"?: boolean,"created_at"?: string,"expires_at"?: string,"granted_by"?: string | null,"household_id"?: string,"id"?: string,"invited_email"?: string | null,"revoked_at"?: string | null,"technician_id"?: string | null,"updated_at"?: string
+                    "accepted_at"?: string | null,"access_days"?: number | null,"asset_id"?: string,"can_view_history"?: boolean,"created_at"?: string,"expires_at"?: string,"granted_by"?: string | null,"household_id"?: string,"id"?: string,"invite_name"?: string | null,"invited_email"?: string | null,"revoked_at"?: string | null,"technician_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -305,14 +305,14 @@ isOneToOne: false
                   ]
                 },"service_records": {
                   Row: {
-                    "approval_status": string,"asset_id": string,"created_at": string,"created_by": string | null,"description": string | null,"household_id": string,"id": string,"labour_charges": number,"next_service_date": string | null,"notes": string | null,"other_charges": number,"parts_cost": number,"provider_name": string | null,"provider_phone": string | null,"reviewed_at": string | null,"service_date": string,"service_type": string,"source": string,"technician_id": string | null,"total_amount": number,"updated_at": string
+                    "approval_status": string,"asset_id": string,"created_at": string,"created_by": string | null,"description": string | null,"household_id": string,"id": string,"labour_charges": number,"next_service_date": string | null,"notes": string | null,"other_charges": number,"parts_cost": number,"provider_name": string | null,"provider_phone": string | null,"review_note": string | null,"reviewed_at": string | null,"service_date": string,"service_type": string,"source": string,"technician_id": string | null,"total_amount": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approval_status"?: string,"asset_id": string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"household_id": string,"id"?: string,"labour_charges"?: number,"next_service_date"?: string | null,"notes"?: string | null,"other_charges"?: number,"parts_cost"?: number,"provider_name"?: string | null,"provider_phone"?: string | null,"reviewed_at"?: string | null,"service_date": string,"service_type": string,"source"?: string,"technician_id"?: string | null,"total_amount"?: never,"updated_at"?: string
+                    "approval_status"?: string,"asset_id": string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"household_id": string,"id"?: string,"labour_charges"?: number,"next_service_date"?: string | null,"notes"?: string | null,"other_charges"?: number,"parts_cost"?: number,"provider_name"?: string | null,"provider_phone"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"service_date": string,"service_type": string,"source"?: string,"technician_id"?: string | null,"total_amount"?: never,"updated_at"?: string
                   }
                   Update: {
-                    "approval_status"?: string,"asset_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"household_id"?: string,"id"?: string,"labour_charges"?: number,"next_service_date"?: string | null,"notes"?: string | null,"other_charges"?: number,"parts_cost"?: number,"provider_name"?: string | null,"provider_phone"?: string | null,"reviewed_at"?: string | null,"service_date"?: string,"service_type"?: string,"source"?: string,"technician_id"?: string | null,"total_amount"?: never,"updated_at"?: string
+                    "approval_status"?: string,"asset_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"household_id"?: string,"id"?: string,"labour_charges"?: number,"next_service_date"?: string | null,"notes"?: string | null,"other_charges"?: number,"parts_cost"?: number,"provider_name"?: string | null,"provider_phone"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"service_date"?: string,"service_type"?: string,"source"?: string,"technician_id"?: string | null,"total_amount"?: never,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -409,7 +409,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "claim_ai_scan":
+            "accept_invitation":
+{ Args: { "p_token": string }; Returns: string
+                           },
+"claim_ai_scan":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "claim_reminder_emails":
@@ -420,14 +423,57 @@ isOneToOne: false
 "email_reminders_ready":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"end_technician_access":
+{ Args: { "p_permission_id": string }; Returns: boolean
+                           },
 "finish_reminder_emails":
 { Args: { "p_failed": (string)[],"p_secret": string,"p_sent": number,"p_status": string }; Returns: undefined
+                           },
+"household_technicians":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "accepted_at": string,"asset_id": string,"asset_name": string,"business_name": string,"can_view_history": boolean,"city": string,"contact_email": string,"contact_phone": string,"created_at": string,"expires_at": string,"id": string,"invite_name": string,"revoked_at": string,"state": string
+            }[]
+                           },
+"invite_technician":
+{ Args: { "p_access_days": number,"p_asset_id": string,"p_can_view_history": boolean,"p_name": string }; Returns: string
+                           },
+"preview_invitation":
+{ Args: { "p_token": string }; Returns: {
+              "access_days": number,"can_view_history": boolean,"category_name": string,"category_slug": string,"customer_name": string,"own_household": boolean
+            }[]
+                           },
+"review_service_record":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string,"p_reminder"?: Json,"p_version": string }; Returns: string
                            },
 "save_service_record":
 { Args: { "p_asset_id": string,"p_id": string,"p_parts"?: Json,"p_receipt"?: Json,"p_record": Json,"p_reminder"?: Json }; Returns: string
                            },
+"save_technician_profile":
+{ Args: { "p_category_ids": (string)[],"p_profile": Json }; Returns: string
+                           },
+"send_service_record":
+{ Args: { "p_id": string,"p_parts"?: Json,"p_permission_id": string,"p_record": Json }; Returns: string
+                           },
 "submit_contact_message":
 { Args: { "p_email": string,"p_message": string,"p_name": string }; Returns: string
+                           },
+"technician_asset_history":
+{ Args: { "p_permission_id": string }; Returns: {
+              "confirmed": boolean,"description": string,"id": string,"parts": (string)[],"service_date": string,"service_type": string
+            }[]
+                           },
+"technician_assets":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "accepted_at": string,"asset_name": string,"brand": string,"can_view_history": boolean,"category_name": string,"category_slug": string,"customer_name": string,"expires_at": string,"model_number": string,"permission_id": string,"serial_number": string
+            }[]
+                           },
+"technician_records":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "approval_status": string,"asset_name": string,"category_name": string,"customer_name": string,"description": string,"id": string,"labour_charges": number,"next_service_date": string,"notes": string,"other_charges": number,"parts": Json,"parts_cost": number,"permission_id": string,"review_note": string,"reviewed_at": string,"service_date": string,"service_type": string,"total_amount": number,"updated_at": string
+            }[]
+                           },
+"withdraw_service_record":
+{ Args: { "p_id": string }; Returns: boolean
                            }
           }
           Enums: {
