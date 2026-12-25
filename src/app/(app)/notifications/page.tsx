@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { fill, getMessages, plural } from "@/i18n";
 import { requireViewer } from "@/lib/auth/viewer";
 import { formatDate } from "@/lib/format";
-import { countUnread, getNotifications, type NotificationRow } from "@/lib/notifications/data";
+import { countUnread, getEmailPreference, getNotifications, type NotificationRow } from "@/lib/notifications/data";
 
 const t = getMessages().app.notifications;
 export const metadata: Metadata = { title: t.title };
@@ -23,7 +23,7 @@ function wording({ kind, title, details }: NotificationRow) {
 }
 
 export default async function NotificationsPage() {
-  const [viewer, { notifications, wantsEmail, emailReady }, unread] = await Promise.all([requireViewer(), getNotifications(), countUnread()]);
+  const [viewer, notifications, email, unread] = await Promise.all([requireViewer(), getNotifications(), getEmailPreference(), countUnread()]);
   return (
     <div className="max-w-3xl">
       <PageHeader title={t.title}>{unread > 0 && <MarkAllRead label={t.markAll} done={t.markedAll} failed={t.failed} />}</PageHeader>
@@ -44,8 +44,8 @@ export default async function NotificationsPage() {
       )}
       <section className="mt-8">
         <EmailSwitch
-          initial={wantsEmail} label={t.email}
-          hint={emailReady ? fill(t.emailHint, { email: viewer.email }) : t.emailNotReady}
+          initial={email.wanted} label={t.email}
+          hint={email.ready ? fill(t.emailHint, { email: viewer.email }) : t.emailNotReady}
           messages={{ on: t.emailOn, off: t.emailOff, failed: t.failed }}
         />
       </section>

@@ -6,11 +6,14 @@ import type { Database } from "@/lib/supabase/database.types";
 
 const local = JSON.parse(
   execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
-) as { API_URL: string; SECRET_KEY: string };
+) as { API_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
 if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(local.API_URL)) throw new Error("These tests run only on a local database.");
 
 /** Skips the access rules. For setting up and checking tests on the local database only. */
 export const admin = createClient<Database>(local.API_URL, local.SECRET_KEY, { auth: { persistSession: false } });
+
+/** Another device, with only what a browser has. */
+export const visitor = () => createClient<Database>(local.API_URL, local.PUBLISHABLE_KEY, { auth: { persistSession: false } });
 
 export const password = "test-password-1";
 

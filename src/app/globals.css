@@ -92,7 +92,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-rupee), var(--font-inter), system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

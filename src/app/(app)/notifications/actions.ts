@@ -25,5 +25,6 @@ export async function setEmailReminders(on: boolean): Promise<{ ok: boolean }> {
   const { error } = await supabase.from("profiles").update({ email_notifications: on }).eq("id", viewer.id);
   if (error) return { ok: false };
   revalidatePath("/notifications");
+  revalidatePath("/settings");
   return { ok: true };
 }

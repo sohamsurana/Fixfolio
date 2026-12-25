@@ -95,6 +95,12 @@ A Supabase Edge Function in `supabase/functions`. The daily job in the database 
 
 Only people with a confirmed address and "Email me too" switched on get emails, and only about alerts they haven't read in the app.
 
+## Settings
+
+- `GET /settings/export` downloads everything saved about the signed-in person and their household as JSON: whole tables, without files and without the hashes of links. If any part can't be read it fails, so a download is never quietly incomplete.
+- `deleteAccount()` in `src/app/(app)/settings/delete-account/actions.ts` removes the household's files and then the account. The [database function](database.md#deleting-an-account) makes the real checks.
+- `/settings/password` asks for the current password. `/reset-password` works only for people who came from an email link, and sends everyone else there.
+
 ## Profile action
 
 `saveProfile(input)` in `src/lib/profile/actions.ts` saves personal and household details. Its first success also finishes onboarding.

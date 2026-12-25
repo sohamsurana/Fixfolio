@@ -13,7 +13,10 @@ export const getCurrentUser = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data) return null;
-  return { id: data.claims.sub, email: data.claims.email ?? "" };
+  const { sub, email, amr = [] } = data.claims;
+  // How this session began: a typed password, or a link from an email.
+  const usedPassword = amr.some((entry) => (typeof entry === "string" ? entry : entry.method) === "password");
+  return { id: sub, email: email ?? "", usedPassword };
 });
 
 /** Call at the top of every private page and action. */

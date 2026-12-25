@@ -290,7 +290,7 @@ export const en = {
     ],
     principlesTitle: "What we hold ourselves to",
     principles: [
-      { title: "You own your records", body: "You will be able to export them or delete them along with your account." },
+      { title: "You own your records", body: "Download them whenever you like, or delete them along with your account." },
       { title: "We don't guess", body: "If a date or a price isn't known, Fixfolio says so." },
       { title: "Sharing is your decision", body: "Each share covers one appliance, has an end date and can be stopped." },
     ],
@@ -370,6 +370,7 @@ export const en = {
       "other-device": "Your email is confirmed. Log in to continue on this device.",
       "signed-out": "You are logged out.",
       "password-changed": "Your new password is saved.",
+      "account-deleted": "Your account and everything in it have been deleted.",
     },
     errors: {
       emailRequired: "Enter your email address.",

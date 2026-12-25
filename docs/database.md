@@ -27,6 +27,7 @@ The migrations in `supabase/migrations` are the source of truth. `tests/db/acces
 | Notifications | Read, mark as read, delete own | Nothing |
 | Subscriptions, payments, activity log | Read | Nothing |
 | Contact messages | Send only | Send only |
+| Own account | Delete, right after typing the password | Nothing |
 
 Nobody sees another household's rows.
 
@@ -69,6 +70,10 @@ A technician never reads a customer's tables. No access rule lets them. They cal
 ## Plans
 
 No live row in `subscriptions` means the free plan. Only the server can write there. `src/lib/plans/data.ts` reads the plan, and nothing is limited by it yet, because there is no way to upgrade.
+
+## Deleting an account
+
+`delete_my_account()` deletes the signed-in person, their household and everything in it. It answers `login_needed` unless they typed their password in the last 10 minutes, which it reads from the signed login token. It answers `files_left` while any of their files are in storage, because files can only be deleted through the storage service. A technician's records stay with the customers they were sent to.
 
 ## The daily job
 

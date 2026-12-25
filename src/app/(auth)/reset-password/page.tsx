@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { Button } from "@/components/ui/button";
 import { getMessages } from "@/i18n";
@@ -22,6 +23,8 @@ export default async function ResetPasswordPage() {
       </>
     );
   }
+  // Someone who logged in with a password changes it in settings, which asks for the current one.
+  if (user.usedPassword) redirect("/settings/password");
   return (
     <>
       <h1 className="mb-6 text-2xl font-semibold">{t.reset.title}</h1>

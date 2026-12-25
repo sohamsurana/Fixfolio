@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { expectToFit } from "./helpers";
 
 const pages = ["/", "/features", "/how-it-works", "/pricing", "/about", "/contact", "/privacy", "/terms", "/login", "/register", "/forgot-password"];
 
@@ -11,8 +12,7 @@ for (const path of pages) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectToFit(page);
     expect(problems).toEqual([]);
   });
 }
