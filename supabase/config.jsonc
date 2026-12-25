@@ -476,6 +476,11 @@
     // },
   },
 
+  "functions": {
+    // Called by the daily job, which sends its own secret for the database to check.
+    "send-reminder-emails": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

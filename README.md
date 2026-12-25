@@ -8,7 +8,7 @@ Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Supabase (databa
 
 ## What works today
 
-Fixfolio is built in seven phases. **Phases 1 and 2** are done.
+Fixfolio is built in seven phases. **Phases 1 to 3** are done.
 
 - Public pages, sign-up with email confirmation, login, logout and password reset
 - The full database, with access rules that keep each household's data separate
@@ -16,8 +16,12 @@ Fixfolio is built in seven phases. **Phases 1 and 2** are done.
 - Assets: add, edit, delete, search, filter and sort, with a photo, a bill and warranty dates
 - A page for each asset with six tabs: overview, service history, documents, warranty, maintenance and resale
 - A dashboard with totals, warranties about to end, recent activity and spending charts, all worked out from saved records
+- Service history: each visit with its parts, charges, technician and receipt, filters, and a CSV download for Excel or Google Sheets
+- Documents: bills, warranty cards and manuals for one asset or the whole home
+- Warranties: more than one for each asset, with cover, the warranty card and alerts before the end date
+- Maintenance reminders that can repeat, and notifications in the app every morning. Emails start once [Brevo is set up](#reminder-emails)
 
-Adding service records and reminders, bill scanning, technicians, resale links and payments come in later phases. Until then the app marks them "Coming soon", and charts that need service records say so instead of showing made-up numbers. `src/config/features.ts` holds the switches for the public pages.
+Bill scanning, technicians, resale links and payments come in later phases. Until then the app marks them "Coming soon". `src/config/features.ts` holds the switches for the public pages.
 
 ## Run it on your computer
 
@@ -44,7 +48,7 @@ npm run db:reset    # rebuilds the database and adds a demo account
 npm run dev
 ```
 
-- Demo account: `demo@fixfolio.test` / `fixfolio-demo-1` (local only), with five made-up assets
+- Demo account: `demo@fixfolio.test` / `fixfolio-demo-1` (local only), with five made-up assets, their service records and two notifications
 - Emails the app sends: <http://127.0.0.1:54324>
 - Database browser: <http://127.0.0.1:54323>
 
@@ -60,9 +64,35 @@ npm run dev
 | Minimum password length | 8 |
 | Password requirements | Letters and digits |
 
-**Email.** Supabase's built-in email service only delivers to members of your own Supabase team, and only a few messages an hour. That is enough to try the app yourself. Real users need an SMTP provider connected under Authentication, which is planned for phase 3.
+**Email.** Supabase's built-in email service only delivers to members of your own Supabase team, and only a few messages an hour. That is enough to try the app yourself. Real users need an SMTP provider connected under Authentication. The free Brevo account below can do that too: enter its SMTP details there.
 
 **Email templates (recommended).** If the dashboard lets you edit them, paste `supabase/templates/confirmation.html` into "Confirm signup" and `supabase/templates/recovery.html` into "Reset password". Their links work on any device. Supabase's default links also work, but only sign you in when opened in the browser that asked for them.
+
+## Reminder emails
+
+Notifications in the app need no setup beyond the database changes. Emails are optional, and until they are set up the Notifications page says that they can't be sent yet.
+
+1. Create a free account at [brevo.com](https://www.brevo.com). Its free plan sends 300 emails a day, and Fixfolio uses at most 200 of them for reminders.
+2. In Brevo, add and confirm a sender address, then create an API key.
+3. Deploy the function that sends the emails, if it isn't deployed yet: `npx supabase functions deploy send-reminder-emails`
+4. In the Supabase dashboard, open **Edge Functions**, then **Secrets**, and add these three. They stay there and never go into `.env.local`.
+
+| Secret | Value |
+| --- | --- |
+| `BREVO_API_KEY` | The API key from Brevo |
+| `EMAIL_FROM` | The confirmed sender address |
+| `SITE_URL` | Where Fixfolio runs, for the links in the email |
+
+5. In the SQL editor, tell the daily job where the function is (once):
+
+```sql
+update private.job_settings
+set email_function_url = 'https://your-project-ref.supabase.co/functions/v1/send-reminder-emails';
+```
+
+The job runs in Supabase at 8:00 in the morning, Indian time, whether or not the site is deployed. To run it right away, use `select private.run_daily_reminders();` in the SQL editor, and see how it went with `select * from private.job_runs order by id desc;`. Running it twice never sends the same alert twice.
+
+Supabase pauses free projects that nobody uses for a week, and the job stops with them.
 
 ## Database changes
 
@@ -103,17 +133,20 @@ These variables are built into the site, so redeploy after changing one. Vercel'
 | --- | --- |
 | `src/app` | Pages and server routes |
 | `src/components` | Shared interface pieces |
-| `src/i18n/en.ts` | All interface text, ready for a Hindi version |
+| `src/i18n` | All interface text, ready for a Hindi version |
 | `src/config` | Prices, plan limits, categories and feature switches |
 | `src/content/legal.ts` | Privacy policy and terms |
-| `src/lib` | Login, asset and dashboard rules, Supabase clients, Indian number and date formats |
-| `supabase` | Migrations, email templates, local settings and demo data |
+| `src/lib` | Login, asset, service, reminder and dashboard rules, Supabase clients, Indian number and date formats |
+| `supabase` | Migrations, the function that sends reminder emails, email templates, local settings and demo data |
 | `docs` | [Database and access rules](docs/database.md), [server routes](docs/api.md) |
 
 ## Known limits
 
 - The privacy policy and terms are drafts. Have a lawyer review them before launch.
 - Contact form messages are saved in the `contact_messages` table. Read them in the Supabase table editor; nothing is emailed yet.
+- Reminder emails have only been tested against a stand-in for Brevo, never with a real account.
+- Alerts go out once a day. If a run is missed, the next one catches up on the past week.
+- Warranty and reminder dates follow Indian time.
 - The interface is in English only.
 - Date boxes follow the language set in the browser, so some show MM/DD/YYYY while typing. Saved dates always appear as DD/MM/YYYY.
 - The free plan's limits (10 assets, 100 MB) are shown on the pricing page but not enforced until phase 6.

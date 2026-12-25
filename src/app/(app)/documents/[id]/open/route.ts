@@ -8,7 +8,7 @@ const LINK_SECONDS = 60;
 /** Opens a private file through a link that stops working after a minute. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const gone = () => NextResponse.redirect(new URL("/assets", request.url));
+  const gone = () => NextResponse.redirect(new URL("/documents", request.url));
   if (!(await getCurrentUser()) || !isUuid(id)) return gone();
 
   const supabase = await createClient();

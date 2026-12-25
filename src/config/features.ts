@@ -4,10 +4,10 @@
  */
 export const featureAvailability = {
   assets: true,
-  warranties: false,
-  serviceHistory: false,
+  warranties: true,
+  serviceHistory: true,
   billScanner: false,
-  reminders: false,
+  reminders: true,
   technicianAccess: false,
   resalePassport: false,
   payments: false,

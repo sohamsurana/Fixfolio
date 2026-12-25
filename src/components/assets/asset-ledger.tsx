@@ -1,9 +1,9 @@
-import { BadgeCheck } from "lucide-react";
+import { EntryStatus } from "@/components/records/entry-status";
 import type { Messages } from "@/i18n";
 import type { AssetDetail } from "@/lib/assets/data";
 import { formatDate, formatINR } from "@/lib/format";
 
-type T = Pick<Messages["app"], "asset" | "serviceTypes">;
+type T = Pick<Messages["app"], "asset" | "serviceTypes" | "service">;
 type Entry = { id: string; date: string | null; text: string; detail?: string | null; amount: number | null; status?: string; counted: boolean };
 
 /** The purchase and every service, set out like a passbook with a running total. */
@@ -45,7 +45,7 @@ export function AssetLedger({ asset, t }: { asset: AssetDetail; t: T }) {
               <td className="py-3 pr-3 [overflow-wrap:anywhere]">
                 {entry.text}
                 {entry.detail && <span className="block text-sm text-muted-foreground">{entry.detail}</span>}
-                {entry.status && <EntryStatus status={entry.status} t={a} />}
+                {entry.status && <EntryStatus status={entry.status} labels={t.service.statuses} />}
               </td>
               <td className="py-3 text-right">{entry.amount === null ? <span className="text-muted-foreground">{a.priceUnknown}</span> : formatINR(entry.amount)}</td>
               <td className="hidden py-3 pl-6 text-right text-muted-foreground sm:table-cell">{formatINR(totals[index] / 100)}</td>
@@ -59,13 +59,4 @@ export function AssetLedger({ asset, t }: { asset: AssetDetail; t: T }) {
       </p>
     </>
   );
-}
-
-/** Says who stands behind an entry, so typed-in notes never look like confirmed ones. */
-function EntryStatus({ status, t }: { status: string; t: T["asset"] }) {
-  if (status === "approved") {
-    return <span className="mt-0.5 flex items-center gap-1 text-sm text-success-foreground"><BadgeCheck className="size-3.5 shrink-0" aria-hidden />{t.verifiedEntry}</span>;
-  }
-  const text = status === "pending" ? t.pendingEntry : status === "rejected" ? t.rejectedEntry : t.ownEntry;
-  return <span className="mt-0.5 block text-sm text-muted-foreground">{text}</span>;
 }

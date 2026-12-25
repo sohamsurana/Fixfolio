@@ -1,12 +1,12 @@
 "use client";
 
-import { FileText, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { createAsset, updateAsset, type AssetFiles } from "@/app/(app)/assets/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { ChosenFile, FileButton, FileMessage, FormActions, FormSection } from "@/components/ui/form-parts";
 import { Input, Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Select } from "@/components/ui/select";
@@ -196,12 +196,7 @@ export function AssetForm({ t, categories, householdId, today, initial, asset }:
         <div>
           <p className="mb-1.5 text-sm font-medium">{f.bill}</p>
           {bill ? (
-            <div className="flex min-h-11 items-center gap-2.5 rounded-lg border bg-card pl-3">
-              <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="min-w-0 flex-1 truncate text-sm" title={bill.name}>{bill.name}</span>
-              <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{formatFileSize(bill.size)}</span>
-              <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={`${f.remove} ${bill.name}`} onClick={() => replaceChosen("bill", null)}><X aria-hidden /></Button>
-            </div>
+            <ChosenFile name={bill.name} size={formatFileSize(bill.size)} removeLabel={`${f.remove} ${bill.name}`} disabled={busy} onRemove={() => replaceChosen("bill", null)} />
           ) : (
             <FileButton id="bill" accept="application/pdf,image/jpeg,image/png" onFile={chooseBill} disabled={busy} describedBy="bill-message" label={asset?.billCount ? f.addBill : f.chooseBill} />
           )}
@@ -239,58 +234,12 @@ export function AssetForm({ t, categories, householdId, today, initial, asset }:
         </Field>
       </FormSection>
 
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 mt-2 flex gap-2.5 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:bottom-0 lg:mx-0 lg:px-0">
+      <FormActions>
         <Button type="submit" size="lg" disabled={busy} className="flex-1 sm:flex-none">
           {stage === "uploading" ? f.uploading : stage === "saving" ? (asset ? t.common.saving : f.submittingNew) : asset ? t.common.save : f.submitNew}
         </Button>
         <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => router.push(asset ? `/assets/${asset.id}` : "/assets")}>{t.common.cancel}</Button>
-      </div>
+      </FormActions>
     </form>
-  );
-}
-
-function FormSection({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
-  return (
-    <section className="border-t py-7 first-of-type:border-t-0 first-of-type:pt-0">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {intro && <p className="mt-1 max-w-prose text-sm leading-relaxed text-slate-600">{intro}</p>}
-      <div className="mt-4 grid gap-x-5 gap-y-5 sm:grid-cols-2">{children}</div>
-    </section>
-  );
-}
-
-function FileButton({ id, label, accept, disabled, describedBy, onFile }: {
-  id: string; label: string; accept: string; disabled: boolean; describedBy: string; onFile: (file: File | undefined) => void;
-}) {
-  return (
-    <span className="relative inline-flex">
-      <input
-        id={id}
-        type="file"
-        accept={accept}
-        disabled={disabled}
-        aria-describedby={describedBy}
-        onChange={(event) => {
-          onFile(event.target.files?.[0]);
-          // So that choosing the same file again still counts as a change.
-          event.target.value = "";
-        }}
-        className="peer sr-only"
-      />
-      <label
-        htmlFor={id}
-        className="inline-flex h-11 cursor-pointer select-none items-center rounded-lg border border-input bg-card px-4 text-sm font-medium transition-[background-color,transform] duration-150 ease-out hover:bg-muted active:scale-[0.97] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:pointer-events-none peer-disabled:opacity-60"
-      >
-        {label}
-      </label>
-    </span>
-  );
-}
-
-function FileMessage({ id, hint, problem }: { id: string; hint: string; problem?: string }) {
-  return (
-    <p id={id} role={problem ? "alert" : undefined} className={`mt-1.5 text-sm ${problem ? "text-destructive-foreground" : "text-muted-foreground"}`}>
-      {problem ?? hint}
-    </p>
   );
 }

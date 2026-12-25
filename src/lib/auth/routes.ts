@@ -6,6 +6,7 @@ const PRIVATE_PREFIXES = [
   "/assets",
   "/service-history",
   "/reminders",
+  "/notifications",
   "/documents",
   "/technicians",
   "/settings",

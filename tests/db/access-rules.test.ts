@@ -164,6 +164,131 @@ describe("service records", () => {
   });
 });
 
+describe("saving a service record", () => {
+  const record = {
+    service_date: "2026-04-18", service_type: "repair", description: "Gasket", provider_name: null, provider_phone: null,
+    labour_charges: 300, parts_cost: 800, other_charges: 0, next_service_date: null, notes: null,
+  };
+  const save = (person: Person, args: Partial<Database["public"]["Functions"]["save_service_record"]["Args"]> = {}) =>
+    person.client.rpc("save_service_record", { p_id: null as unknown as string, p_asset_id: person.asset, p_record: record, p_parts: [{ name: "Gasket", quantity: 2, unit_cost: 400 }], ...args });
+  const addReminder = async (person: Person) => (await person.client.from("maintenance_reminders")
+    .insert({ household_id: person.household, asset_id: person.asset, title: "Clean coils", due_date: "2026-04-01" }).select("id").single()).data!.id;
+
+  it("keeps the record, its parts and the reminder in step", async () => {
+    const reminder = await addReminder(asha);
+    const saved = await save(asha, { p_reminder: { id: reminder, due_date: "2026-10-18", completed_at: null, last_done_on: "2026-04-18" } });
+    expect(saved.error).toBeNull();
+    const read = () => asha.client.from("service_records").select("total_amount, source, created_by, service_parts(name, quantity)").eq("id", saved.data!).single();
+    expect((await read()).data).toEqual({ total_amount: 1100, source: "customer", created_by: asha.id, service_parts: [{ name: "Gasket", quantity: 2 }] });
+    const moved = await asha.client.from("maintenance_reminders").select("due_date, last_done_on").eq("id", reminder).single();
+    expect(moved.data).toEqual({ due_date: "2026-10-18", last_done_on: "2026-04-18" });
+
+    const edited = await save(asha, { p_id: saved.data!, p_record: { ...record, labour_charges: 0 }, p_parts: [] });
+    expect(edited.error).toBeNull();
+    expect((await read()).data).toMatchObject({ total_amount: 800, service_parts: [] });
+  });
+
+  it("saves nothing when one part of it fails", async () => {
+    const count = async () => (await asha.client.from("service_records").select("id", { count: "exact", head: true })).count;
+    const before = await count();
+    const failed = await save(asha, { p_reminder: { id: randomUUID(), due_date: "2027-01-01" } });
+    expect(failed.error?.code).toBe("P0002");
+    expect(await count()).toBe(before);
+  });
+
+  it("can't reach into another household or a technician's record", async () => {
+    expect((await save(ravi, { p_asset_id: asha.asset })).error?.code).toBe("P0002");
+    const reminder = await addReminder(asha);
+    expect((await save(ravi, { p_reminder: { id: reminder, due_date: "2027-01-01" } })).error?.code).toBe("P0002");
+    const provider = await admin.from("service_records")
+      .insert({ household_id: asha.household, asset_id: asha.asset, service_date: "2026-04-18", service_type: "repair", source: "technician", approval_status: "approved" }).select("id").single();
+    expect((await save(asha, { p_id: provider.data!.id })).error?.code).toBe("P0002");
+    expect((await visitor.rpc("save_service_record", { p_id: randomUUID(), p_asset_id: asha.asset, p_record: record })).error?.code).toBe(DENIED);
+  });
+});
+
+describe("the daily job", () => {
+  /** The job lives in a schema the API can't reach, so these run inside the database. */
+  const sql = (query: string) =>
+    execFileSync("docker", ["exec", "-i", "supabase_db_fixfolio", "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1", "-c", query], { encoding: "utf8" }).trim();
+  const run = (date: string) => sql(`select private.create_due_notifications('${date}')`);
+  const alerts = async (person: Person) =>
+    (await person.client.from("notifications").select("kind, title, link, details, dedupe_key").order("dedupe_key")).data!;
+
+  it("sends each alert once, on the days that were chosen", async () => {
+    const person = await createPerson("Job");
+    const other = await createPerson("Other");
+    try {
+      const base = { household_id: person.household, asset_id: person.asset, created_by: person.id, created_at: "2030-01-01T00:00:00Z" };
+      const { data: reminders, error } = await admin.from("maintenance_reminders").insert([
+        { ...base, title: "Filter", due_date: "2030-06-30", notify_days_before: [30, 7, 0], completed_at: null },
+        { ...base, title: "Silent", due_date: "2030-06-30", notify_days_before: [], completed_at: null },
+        { ...base, title: "Finished", due_date: "2030-06-30", notify_days_before: [30, 7, 0], completed_at: "2030-05-01T00:00:00Z" },
+      ]).select("id, title");
+      expect(error).toBeNull();
+      const { asset_id, household_id, created_at } = base;
+      const warranty = await admin.from("warranties").insert({ asset_id, household_id, created_at, end_date: "2030-06-23", warranty_type: "extended" }).select("id").single();
+      const filter = reminders!.find((reminder) => reminder.title === "Filter")!.id;
+      const keys = async () => (await alerts(person)).map((alert) => alert.dedupe_key);
+
+      run("2030-05-30");
+      expect(await keys()).toEqual([`warranty:${warranty.data!.id}:2030-06-23:30`]);
+      run("2030-05-31");
+      run("2030-05-31");
+      expect(await keys()).toEqual([`maintenance:${filter}:2030-06-30:30`, `warranty:${warranty.data!.id}:2030-06-23:30`]);
+      // The job was down from the 7-day point until the day itself: one alert, not two.
+      run("2030-06-30");
+      expect((await keys()).filter((key) => key?.startsWith("maintenance"))).toEqual([`maintenance:${filter}:2030-06-30:0`, `maintenance:${filter}:2030-06-30:30`]);
+      // A month late is too late to say anything.
+      run("2030-08-01");
+      expect(await keys()).toHaveLength(4);
+
+      const [first] = await alerts(person);
+      expect(first).toMatchObject({ kind: "maintenance", title: "Filter", link: `/assets/${person.asset}?tab=maintenance`, details: { asset_name: "Job's fridge", date: "2030-06-30" } });
+      expect(await alerts(other)).toEqual([]);
+    } finally {
+      await Promise.all([person, other].map(({ id }) => admin.auth.admin.deleteUser(id)));
+    }
+  });
+
+  it("says nothing about days before the entry was made", async () => {
+    const person = await createPerson("Late");
+    try {
+      await admin.from("warranties").insert({ household_id: person.household, asset_id: person.asset, end_date: "2031-03-20", created_at: "2031-03-15T00:00:00Z" });
+      run("2031-03-16");
+      expect(await alerts(person)).toEqual([]);
+      run("2031-03-20");
+      expect(await alerts(person)).toHaveLength(1);
+    } finally {
+      await admin.auth.admin.deleteUser(person.id);
+    }
+  });
+
+  it("hands emails only to the email function, once, and only for people who want them", async () => {
+    const secret = sql("select job_secret from private.job_settings");
+    expect((await asha.client.rpc("claim_reminder_emails", { p_secret: secret, p_limit: 5 })).error?.code).toBe(DENIED);
+    expect((await admin.rpc("claim_reminder_emails", { p_secret: "guess", p_limit: 5 })).error?.code).toBe(DENIED);
+    expect((await asha.client.rpc("email_reminders_ready")).error).toBeNull();
+
+    const [wants, refuses] = await Promise.all([createPerson("Wants"), createPerson("Refuses")]);
+    try {
+      await refuses.client.from("profiles").update({ email_notifications: false }).eq("id", refuses.id);
+      const note = (user_id: string, extra = {}) => ({ user_id, kind: "maintenance", title: "Filter", link: "/reminders", details: { asset_name: "AC", date: "2030-01-01" }, read_at: null as string | null, ...extra });
+      const added = await admin.from("notifications").insert([note(wants.id), note(wants.id), note(wants.id, { read_at: "2026-01-01T00:00:00Z" }), note(refuses.id)]).select("id");
+      expect(added.error).toBeNull();
+      const claim = async () => (await admin.rpc("claim_reminder_emails", { p_secret: secret, p_limit: 200 })).data!.filter((row) => [wants.id, refuses.id].includes(row.user_id));
+      const first = await claim();
+      expect(first.map((row) => [row.user_id, (row.items as unknown[]).length])).toEqual([[wants.id, 2]]);
+      expect(await claim()).toEqual([]);
+      const failed = (first[0].items as { id: string }[]).map((item) => item.id);
+      await admin.rpc("finish_reminder_emails", { p_secret: secret, p_status: "failing", p_sent: 0, p_failed: failed });
+      expect(await claim()).toHaveLength(1);
+    } finally {
+      await Promise.all([wants, refuses].map(({ id }) => admin.auth.admin.deleteUser(id)));
+    }
+  });
+});
+
 describe("things only the server may write", () => {
   it("refuses a self-made subscription, payment or notification", async () => {
     const subscription = await asha.client.from("subscriptions").insert({ user_id: asha.id, plan: "premium", status: "active" });

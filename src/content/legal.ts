@@ -28,7 +28,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       title: "Why we use it",
-      body: ["We use this information to run your account, show you your own records, send emails you need such as confirmation and password links, answer your messages and protect the service. We don't sell it, and we don't use it for advertising."],
+      body: ["We use this information to run your account, show you your own records, send emails you need such as confirmation and password links, send the reminders you ask for, answer your messages and protect the service. We don't sell it, and we don't use it for advertising."],
     },
     {
       title: "Consent",
@@ -40,7 +40,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       title: "Companies that process data for us",
-      body: ["Supabase stores accounts, records and files. The company that hosts this website also handles your requests to it. They act on our instructions, and may process data outside India."],
+      body: ["Supabase stores accounts, records and files. The company that hosts this website also handles your requests to it. If you keep reminder emails on, Brevo delivers them, and receives your name, your email address and what the reminder says. They act on our instructions, and may process data outside India."],
     },
     {
       title: "Cookies",
