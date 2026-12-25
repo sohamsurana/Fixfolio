@@ -38,13 +38,21 @@ export function AssetBrowser({ assets, initial, today, t }: { assets: AssetSumma
 
   // Keeps the address in step, so a refresh, the back button or a bookmark returns to the same list.
   useEffect(() => {
-    const timer = setTimeout(() => {
+    function update() {
+      stop();
       const query = filtersToQuery(filters);
       if (query !== window.location.search.slice(1)) {
         window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
       }
-    }, 250);
-    return () => clearTimeout(timer);
+    }
+    // Changing the address while a link is opening would cancel the link, so a click brings the change forward.
+    const timer = setTimeout(update, 250);
+    document.addEventListener("click", update, { capture: true });
+    function stop() {
+      clearTimeout(timer);
+      document.removeEventListener("click", update, { capture: true });
+    }
+    return stop;
   }, [filters]);
 
   return (
