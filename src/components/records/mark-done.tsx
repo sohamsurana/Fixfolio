@@ -35,7 +35,7 @@ export function MarkDone({ id, label, t }: { id: string; label: string; t: Messa
       <span className={cn(
         "grid size-6 place-items-center rounded-full border-2 border-slate-400 text-transparent transition-[background-color,border-color,color,transform] duration-150 ease-out",
         "group-active/done:scale-90 [@media(hover:hover)]:group-hover/done:border-success [@media(hover:hover)]:group-hover/done:text-success",
-        working && "border-success bg-success text-white!",
+        working && "border-success bg-success text-card!",
       )}>
         <Check className="size-3.5" strokeWidth={3} aria-hidden />
       </span>

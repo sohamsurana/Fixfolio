@@ -7,7 +7,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
   return (
     <>
       {!allFeaturesLive && (
-        <p className="bg-primary px-5 py-2 text-center text-sm text-primary-foreground">
+        <p className="bg-band px-5 py-2 text-center text-sm text-band-foreground">
           {getMessages().common.buildNote}
         </p>
       )}

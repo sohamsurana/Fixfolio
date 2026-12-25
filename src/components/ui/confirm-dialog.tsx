@@ -29,8 +29,8 @@ export function ConfirmDialog({ trigger, labels, onConfirm }: {
     <AlertDialog.Root open={open} onOpenChange={(next) => !working && setOpen(next)}>
       <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-slate-950/40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-card p-6 shadow-xl data-[state=closed]:animate-fade-out data-[state=open]:animate-dialog-in">
+        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-popover p-6 shadow-xl data-[state=closed]:animate-fade-out data-[state=open]:animate-dialog-in">
           <AlertDialog.Title className="text-lg font-semibold [overflow-wrap:anywhere]">{labels.title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 leading-relaxed text-slate-600 [overflow-wrap:anywhere]">{labels.body}</AlertDialog.Description>
           <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">

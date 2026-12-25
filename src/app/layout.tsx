@@ -1,7 +1,9 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { defaultLocale, getMessages } from "@/i18n";
 import { siteUrl } from "@/lib/env";
+import { ThemeKeeper } from "@/components/settings/theme-picker";
+import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -16,11 +18,10 @@ export const metadata: Metadata = {
   openGraph: { title: t.meta.title, description: t.meta.description, siteName: "Fixfolio", locale: "en_IN", type: "website" },
 };
 
-export const viewport: Viewport = { themeColor: "#f8fafc" };
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang={defaultLocale} className={`${inter.variable} antialiased`}>
+    <html lang={defaultLocale} className={`${inter.variable} antialiased`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main"
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {t.common.skipToContent}
         </a>
         {children}
+        <ThemeKeeper />
       </body>
     </html>
   );
