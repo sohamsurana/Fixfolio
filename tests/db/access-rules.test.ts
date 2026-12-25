@@ -357,6 +357,26 @@ describe("files", () => {
   });
 });
 
+describe("bill details and AI readings", () => {
+  it("lets a household save its bill's number and tax, and nobody else change them", async () => {
+    const bill = await asha.client.from("documents").insert({
+      household_id: asha.household, asset_id: asha.asset, kind: "invoice", file_name: "Bill.pdf", storage_path: `${asha.household}/${randomUUID()}.pdf`,
+      mime_type: "application/pdf", size_bytes: 10, invoice_number: "GE/1042", tax_amount: 8419.69,
+    }).select("id").single();
+    expect(bill.error).toBeNull();
+    expect((await ravi.client.from("documents").update({ invoice_number: "X" }).eq("id", bill.data!.id).select()).data).toEqual([]);
+    expect((await asha.client.from("documents").update({ tax_amount: -1 }).eq("id", bill.data!.id)).error).not.toBeNull();
+    const saved = await asha.client.from("documents").update({ invoice_number: "GE/1043" }).eq("id", bill.data!.id).select("invoice_number, tax_amount").single();
+    expect(saved.data).toEqual({ invoice_number: "GE/1043", tax_amount: 8419.69 });
+  });
+  it("allows 20 AI readings a day, each person on their own, and none to visitors", async () => {
+    const claims = await Promise.all(Array.from({ length: 22 }, () => asha.client.rpc("claim_ai_scan")));
+    expect(claims.filter(({ data }) => data === true)).toHaveLength(20);
+    expect((await ravi.client.rpc("claim_ai_scan")).data).toBe(true);
+    expect((await visitor.rpc("claim_ai_scan")).error?.code).toBe(DENIED);
+  });
+});
+
 describe("contact form", () => {
   it("accepts three messages an hour from one address, then stops", async () => {
     const email = `${randomUUID()}@example.com`;

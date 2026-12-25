@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getAsset } from "@/lib/assets/data";
+import { assetToInput } from "@/lib/assets/input";
 import { findDocument, findUpload, removeFiles } from "@/lib/assets/storage";
 import { assetFields, checkAsset, isUuid, type AssetInput, type AssetProblems, type WarrantyDates } from "@/lib/assets/validation";
 import { requireViewer } from "@/lib/auth/viewer";
 import { todayInIndia } from "@/lib/dates";
 import { readFields } from "@/lib/forms/checks";
+import { billFields, checkBillDetails, type BillField } from "@/lib/documents/validation";
 import { createClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -13,23 +16,26 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 export type AssetFiles = {
   /** A path that was just uploaded, null to remove the photo, or undefined to leave it alone. */
   photo?: string | null;
-  /** A bill that was just uploaded. */
-  bill?: { path: string; name: string };
+  /** A bill that was just uploaded, with its number and tax if it was scanned. */
+  bill?: { path: string; name: string } & Partial<Record<BillField, string>>;
+  /** True when the warranty dates were read from the bill and not typed in. */
+  warrantyFromBill?: boolean;
 };
 export type SaveResult = { ok: true; id: string } | { ok: false; problems?: AssetProblems };
 
 async function checkFiles(supabase: Supabase, householdId: string, raw: unknown) {
-  const files = (typeof raw === "object" && raw !== null ? raw : {}) as { photo?: unknown; bill?: unknown };
+  const files = (typeof raw === "object" && raw !== null ? raw : {}) as { photo?: unknown; bill?: unknown; warrantyFromBill?: unknown };
+  const details = checkBillDetails(readFields(files.bill, billFields));
   const wantsPhoto = files.photo !== undefined && files.photo !== null;
   const [photo, bill] = await Promise.all([
     wantsPhoto ? findUpload(supabase, "asset-images", householdId, files.photo) : null,
     files.bill ? findDocument(supabase, householdId, files.bill) : null,
   ]);
-  if ((wantsPhoto && !photo) || (files.bill && !bill)) return null;
-  return { photo: files.photo === undefined ? undefined : photo?.path ?? null, bill };
+  if ((wantsPhoto && !photo) || (files.bill && !bill) || !details.ok) return null;
+  return { photo: files.photo === undefined ? undefined : photo?.path ?? null, bill: bill && { ...bill, ...details.details }, warrantySource: files.warrantyFromBill === true ? "document" : "entered" };
 }
 
-type Bill = NonNullable<Awaited<ReturnType<typeof findDocument>>>;
+type Bill = NonNullable<NonNullable<Awaited<ReturnType<typeof checkFiles>>>["bill"]>;
 
 function saveBill(supabase: Supabase, householdId: string, assetId: string, bill: Bill) {
   return supabase.from("documents").insert({ household_id: householdId, asset_id: assetId, kind: "invoice", ...bill });
@@ -57,7 +63,7 @@ export async function createAsset(rawInput: AssetInput, rawFiles: AssetFiles): P
   const { start_date, end_date } = checked.warranty;
   const [warranty, bill] = await Promise.all([
     start_date || end_date
-      ? supabase.from("warranties").insert({ household_id: household.id, asset_id: id, start_date, end_date })
+      ? supabase.from("warranties").insert({ household_id: household.id, asset_id: id, start_date, end_date, source: files.warrantySource })
       : null,
     files.bill ? saveBill(supabase, household.id, id, files.bill) : null,
   ]);
@@ -73,7 +79,7 @@ export async function createAsset(rawInput: AssetInput, rawFiles: AssetFiles): P
   return { ok: true, id };
 }
 
-async function saveWarranty(supabase: Supabase, householdId: string, assetId: string, dates: WarrantyDates) {
+async function saveWarranty(supabase: Supabase, householdId: string, assetId: string, dates: WarrantyDates & { source: string }) {
   // The form edits the first ordinary warranty. Extended ones are separate rows.
   const { data, error } = await supabase
     .from("warranties")
@@ -113,7 +119,7 @@ export async function updateAsset(id: string, rawInput: AssetInput, rawFiles: As
     .select("id");
   const error =
     updated.error ??
-    (await saveWarranty(supabase, household.id, id, checked.warranty)) ??
+    (await saveWarranty(supabase, household.id, id, { ...checked.warranty, source: files.warrantySource })) ??
     (files.bill ? (await saveBill(supabase, household.id, id, files.bill)).error : null);
   if (error || !updated.data?.length) {
     console.error("Asset not updated", error?.code);
@@ -126,6 +132,12 @@ export async function updateAsset(id: string, rawInput: AssetInput, rawFiles: As
   }
   revalidatePath("/", "layout");
   return { ok: true, id };
+}
+
+/** What is saved about an asset, for checking a scanned bill against it. */
+export async function loadAssetInput(id: string): Promise<AssetInput | null> {
+  const asset = await getAsset(id);
+  return asset && assetToInput(asset);
 }
 
 export async function deleteAsset(id: string): Promise<{ ok: boolean }> {

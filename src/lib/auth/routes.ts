@@ -8,6 +8,7 @@ const PRIVATE_PREFIXES = [
   "/reminders",
   "/notifications",
   "/documents",
+  "/analytics",
   "/technicians",
   "/settings",
   "/profile",

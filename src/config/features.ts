@@ -6,7 +6,7 @@ export const featureAvailability = {
   assets: true,
   warranties: true,
   serviceHistory: true,
-  billScanner: false,
+  billScanner: true,
   reminders: true,
   technicianAccess: false,
   resalePassport: false,

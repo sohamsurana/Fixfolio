@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NotificationsLink, SideNav, TabBar } from "@/components/app/app-nav";
+import { AssetSearch } from "@/components/app/asset-search";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/toaster";
@@ -31,7 +32,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Logo href="/dashboard" className="px-2 py-1" />
           <NotificationsLink {...bell} />
         </div>
-        <Button asChild className="mt-6">
+        <AssetSearch t={app.search} warranty={app.warranty} shortcut className="mt-6" />
+        <Button asChild className="mt-2.5">
           <Link href="/assets/new"><Plus aria-hidden />{app.nav.add}</Link>
         </Button>
         <div className="mt-6"><SideNav t={app.nav} /></div>
@@ -45,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex min-w-0 flex-col">
         <header className="flex h-14 items-center justify-between border-b bg-card px-4 sm:px-6 lg:hidden">
           <Logo href="/dashboard" />
-          <div className="-mr-3 flex items-center"><NotificationsLink {...bell} /><SignOut label={common.signOut} /></div>
+          <div className="-mr-3 flex items-center"><AssetSearch t={app.search} warranty={app.warranty} /><NotificationsLink {...bell} /><SignOut label={common.signOut} /></div>
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
       </div>

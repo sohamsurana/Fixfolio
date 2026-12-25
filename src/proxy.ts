@@ -65,6 +65,7 @@ export const config = {
     "/reminders/:path*",
     "/notifications/:path*",
     "/documents/:path*",
+    "/analytics/:path*",
     "/technicians/:path*",
     "/settings/:path*",
     "/profile/:path*",

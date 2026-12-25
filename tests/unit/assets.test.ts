@@ -56,7 +56,7 @@ describe("asset form", () => {
 describe("search and filters", () => {
   const asset = (name: string, more: Partial<FilterableAsset> = {}): FilterableAsset => ({
     name, brand: "LG", modelNumber: null, serialNumber: null, category: { slug: "other", name: "Other household assets" },
-    warranty: { state: "unknown" }, createdAt: "2026-01-01", ...more,
+    warranty: { state: "unknown" }, purchaseDate: null, lastServiceDate: null, nextDueDate: null, createdAt: "2026-01-01", ...more,
   });
   const all = [
     asset("Bedroom AC", { serialNumber: "SN-42", category: { slug: "air-conditioners", name: "Air conditioners" }, warranty: { state: "active", endDate: "2028-01-01" } }),
@@ -78,10 +78,32 @@ describe("search and filters", () => {
     expect(names({ sort: "name" })).toEqual(["Almirah", "Bedroom AC", "Fridge"]);
     expect(names({ sort: "warranty" })).toEqual(["Almirah", "Bedroom AC", "Fridge"]);
   });
+  it("finds a code typed without its dashes", () => {
+    expect(names({ q: "sn42" })).toEqual(["Bedroom AC"]);
+    expect(names({ q: "S N-4 2" })).toEqual(["Bedroom AC"]);
+    expect(names({ q: "---" })).toEqual([]);
+  });
+  it("filters by year, service and when it was added", () => {
+    const today = "2026-06-30";
+    const list = [
+      asset("New", { purchaseDate: "2026-06-01", createdAt: "2026-06-20T10:00:00Z" }),
+      asset("Serviced", { purchaseDate: "2024-02-01", lastServiceDate: "2026-01-01", nextDueDate: "2026-07-20" }),
+      asset("Neglected", { lastServiceDate: "2024-01-01", nextDueDate: "2026-12-01" }),
+      asset("Overdue", { nextDueDate: "2026-06-01" }),
+    ];
+    const found = (change: object) => filterAssets(list, { ...readFilters({}), sort: "name", ...change }, today).map((item) => item.name);
+    expect(found({ year: "2024" })).toEqual(["Serviced"]);
+    expect(found({ year: "none" })).toEqual(["Neglected", "Overdue"]);
+    expect(found({ service: "due" })).toEqual(["Overdue", "Serviced"]);
+    expect(found({ service: "recent" })).toEqual(["Serviced"]);
+    expect(found({ service: "older" })).toEqual(["Neglected"]);
+    expect(found({ service: "never" })).toEqual(["New", "Overdue"]);
+    expect(found({ added: "30" })).toEqual(["New"]);
+  });
   it("survives a trip through the address bar and ignores nonsense", () => {
-    const filters = readFilters({ q: "ac", warranty: "expired", sort: "name", category: "geysers" });
+    const filters = readFilters({ q: "ac", warranty: "expired", sort: "name", category: "geysers", year: "2024", service: "due", added: "30" });
     expect(readFilters(Object.fromEntries(new URLSearchParams(filtersToQuery(filters))))).toEqual(filters);
-    expect(filtersToQuery(readFilters({ warranty: "maybe", sort: "x", category: "a b", q: ["a", "b"] }))).toBe("");
+    expect(filtersToQuery(readFilters({ warranty: "maybe", sort: "x", year: "24", service: "soon", added: "7", category: "a b", q: ["a", "b"] }))).toBe("");
   });
 });
 

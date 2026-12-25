@@ -23,7 +23,10 @@ export default async function EditDocumentPage({ params, searchParams }: PagePro
         assets={assets}
         householdId={viewer.household.id}
         id={document.id}
-        initial={{ file_name: document.file_name, kind: document.kind, asset_id: document.asset_id ?? "", warranty_id: document.warranty_id ?? "" }}
+        initial={{
+          file_name: document.file_name, kind: document.kind, asset_id: document.asset_id ?? "", warranty_id: document.warranty_id ?? "",
+          invoice_number: document.invoice_number ?? "", tax_amount: document.tax_amount?.toString() ?? "",
+        }}
         backTo={from === "asset" && document.asset_id ? `/assets/${document.asset_id}?tab=documents` : "/documents"}
       />
     </>

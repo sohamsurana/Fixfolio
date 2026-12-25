@@ -33,5 +33,6 @@ export async function login(page: Page, email: string, secret = password) {
 }
 
 export async function expectToFit(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // Not window.innerWidth: a phone zooms out to fit a page that is too wide, and that grows with it.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 }

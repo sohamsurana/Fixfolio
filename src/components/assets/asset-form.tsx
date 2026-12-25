@@ -16,7 +16,7 @@ import { formatFileSize } from "@/lib/assets/files";
 import { checkBill, discardUpload, preparePhoto, uploadFile, type FileProblem } from "@/lib/assets/upload";
 import { assetFields, checkAsset, conditions, type AssetField, type AssetInput, type AssetProblems } from "@/lib/assets/validation";
 import { AssetPhoto } from "./asset-photo";
-import { CategoryIcon } from "./category-icon";
+import { CategoryPicker } from "./category-picker";
 
 /** A chosen file. `path` is filled in once it is uploaded, so trying again doesn't send it twice. */
 type Chosen = { file: Blob; name: string; size: number; preview?: string; path?: string };
@@ -157,22 +157,7 @@ export function AssetForm({ t, categories, householdId, today, initial, asset }:
       <div ref={errorBox}>{error && <Notice tone="error" className="mb-6">{error}</Notice>}</div>
 
       <FormSection title={f.sections.basics}>
-        <fieldset aria-describedby={problem("category_id") ? "category-message" : undefined} className="sm:col-span-2">
-          <legend className="mb-2 text-sm font-medium">{f.category}</legend>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
-            {categories.map((category) => (
-              <label
-                key={category.id}
-                className="flex min-h-20 cursor-pointer select-none flex-col items-center justify-center gap-1.5 rounded-lg border bg-card px-1.5 py-2.5 text-center text-[0.8125rem] leading-tight text-slate-600 transition-[border-color,background-color,transform] duration-150 ease-out hover:border-slate-400 active:scale-[0.97] has-checked:border-brand has-checked:bg-accent has-checked:font-medium has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-              >
-                <input type="radio" name="category_id" value={category.id} checked={values.category_id === category.id} onChange={() => change("category_id", category.id)} className="sr-only" />
-                <CategoryIcon slug={category.slug} className="size-6" />
-                {category.name}
-              </label>
-            ))}
-          </div>
-          {problem("category_id") && <p id="category-message" className="mt-1.5 text-sm text-destructive-foreground">{problem("category_id")}</p>}
-        </fieldset>
+        <CategoryPicker categories={categories} value={values.category_id} label={f.category} error={problem("category_id")} onChange={(id) => change("category_id", id)} />
         {text("name", f.name, { hint: f.nameHint, className: "sm:col-span-2" })}
         {text("brand", f.brand)}
         {text("model_number", f.modelNumber, { autoCapitalize: "characters", autoCorrect: "off", spellCheck: false })}

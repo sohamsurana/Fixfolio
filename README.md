@@ -8,24 +8,27 @@ Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Supabase (databa
 
 ## What works today
 
-Fixfolio is built in seven phases. **Phases 1 to 3** are done.
+Fixfolio is built in seven phases. **Phases 1 to 4** are done.
 
 - Public pages, sign-up with email confirmation, login, logout and password reset
 - The full database, with access rules that keep each household's data separate
 - A three-step setup for new accounts, and a profile page to correct those details later
+- Bill scanner: reads a photo or PDF on the device, fills in the form, marks what it isn't sure about and saves nothing until you confirm
 - Assets: add, edit, delete, search, filter and sort, with a photo, a bill and warranty dates
 - A page for each asset with six tabs: overview, service history, documents, warranty, maintenance and resale
 - A dashboard with totals, warranties about to end, recent activity and spending charts, all worked out from saved records
 - Service history: each visit with its parts, charges, technician and receipt, filters, and a CSV download for Excel or Google Sheets
+- Spending: what your things cost to buy and to look after, by asset, year and kind of work, with the costs you expect from open reminders
+- Search from any page (press `/` on a keyboard), and filters for warranty, category, purchase year, service and recently added
 - Documents: bills, warranty cards and manuals for one asset or the whole home
 - Warranties: more than one for each asset, with cover, the warranty card and alerts before the end date
 - Maintenance reminders that can repeat, and notifications in the app every morning. Emails start once [Brevo is set up](#reminder-emails)
 
-Bill scanning, technicians, resale links and payments come in later phases. Until then the app marks them "Coming soon". `src/config/features.ts` holds the switches for the public pages.
+Technicians, resale links and payments come in later phases. Until then the app marks them "Coming soon". `src/config/features.ts` holds the switches for the public pages.
 
 ## Run it on your computer
 
-You need [Node.js](https://nodejs.org) 22.12 or newer. Then, in the project folder:
+You need [Node.js](https://nodejs.org) 22.13 or newer. Then, in the project folder:
 
 ```bash
 npm install
@@ -67,6 +70,12 @@ npm run dev
 **Email.** Supabase's built-in email service only delivers to members of your own Supabase team, and only a few messages an hour. That is enough to try the app yourself. Real users need an SMTP provider connected under Authentication. The free Brevo account below can do that too: enter its SMTP details there.
 
 **Email templates (recommended).** If the dashboard lets you edit them, paste `supabase/templates/confirmation.html` into "Confirm signup" and `supabase/templates/recovery.html` into "Reset password". Their links work on any device. Supabase's default links also work, but only sign you in when opened in the browser that asked for them.
+
+## Bill scanner
+
+It needs no account, no key and no money. `npm run dev` and `npm run build` copy the reader (Tesseract and PDF.js) into `public/scanner`, and it runs in the browser, so a bill is not sent anywhere to be read. The first photo downloads about 5 MB. The rules that pick details out of the text are in `src/lib/scan`.
+
+**AI reading (optional, costs money).** With `OPENAI_API_KEY` set on the server, the review page offers to send the bill's text to OpenAI when something is missing. It happens only when the person presses that button, at most 20 times a day each. A value that isn't printed on the bill is thrown away, and the rest is marked to check. Without a key the page says that AI reading isn't set up. It has not been tried with a real key.
 
 ## Reminder emails
 
@@ -122,7 +131,7 @@ The browser tests need `.env.local` to point at the local database. GitHub runs 
 ## Deploy on Vercel
 
 1. Import the GitHub repository at <https://vercel.com/new>. The defaults are correct.
-2. Add the three variables from `.env.example`, with `NEXT_PUBLIC_SITE_URL` set to the live address.
+2. Add the three `NEXT_PUBLIC_` variables from `.env.example`, with `NEXT_PUBLIC_SITE_URL` set to the live address.
 3. Deploy, then add the live address to the [Supabase settings](#supabase-settings).
 
 These variables are built into the site, so redeploy after changing one. Vercel's free plan is for personal, non-commercial use only: move to a paid plan or another host before charging customers.
@@ -145,9 +154,11 @@ These variables are built into the site, so redeploy after changing one. Vercel'
 - The privacy policy and terms are drafts. Have a lawyer review them before launch.
 - Contact form messages are saved in the `contact_messages` table. Read them in the Supabase table editor; nothing is emailed yet.
 - Reminder emails have only been tested against a stand-in for Brevo, never with a real account.
+- The bill scanner has only been tested on made-up bills. It reads English print, not handwriting or Hindi, and only the first 3 pages. A PDF from the shop reads best; from a photo, expect to correct some details.
 - Alerts go out once a day. If a run is missed, the next one catches up on the past week.
 - Warranty and reminder dates follow Indian time.
 - The interface is in English only.
 - Date boxes follow the language set in the browser, so some show MM/DD/YYYY while typing. Saved dates always appear as DD/MM/YYYY.
 - The free plan's limits (10 assets, 100 MB) are shown on the pricing page but not enforced until phase 6.
+- "Expected costs" counts a repeating reminder once, for its next date.
 - If someone uploads a file and closes the page before saving, the file stays in private storage, unused.

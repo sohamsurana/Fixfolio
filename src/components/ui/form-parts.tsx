@@ -55,7 +55,7 @@ export function FormSection({ title, intro, children }: { title: string; intro?:
     <section className="border-t py-7 first-of-type:border-t-0 first-of-type:pt-0">
       <h2 className="text-lg font-semibold">{title}</h2>
       {intro && <p className="mt-1 max-w-prose text-sm leading-relaxed text-slate-600">{intro}</p>}
-      <div className="mt-4 grid gap-x-5 gap-y-5 sm:grid-cols-2">{children}</div>
+      <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2">{children}</div>
     </section>
   );
 }

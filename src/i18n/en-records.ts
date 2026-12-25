@@ -170,6 +170,9 @@ export const enRecords = {
     noAsset: "The whole home, not one asset",
     wholeHome: "Whole home",
     editLabel: "Edit {file}",
+    billNumber: "Bill number",
+    numberShort: "No. {number}",
+    tax: "Tax included (₹)",
   },
   warrantyForm: {
     newTitle: "Add a warranty",

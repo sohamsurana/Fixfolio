@@ -20,7 +20,10 @@ export type AssetSummary = {
   serialNumber: string | null;
   category: { slug: string; name: string };
   warranty: WarrantyStatus;
+  purchaseDate: string | null;
   lastServiceDate: string | null;
+  /** The nearest open maintenance reminder. */
+  nextDueDate: string | null;
   createdAt: string;
   imageUrl: string | null;
 };
@@ -35,23 +38,27 @@ async function signImages(paths: string[]) {
 }
 
 /** Every asset in the household, newest first. */
-export async function listAssets(): Promise<AssetSummary[]> {
+export async function listAssets({ photos = true } = {}): Promise<AssetSummary[]> {
   const { household } = await requireViewer();
   const supabase = await createClient();
   const rows = await fetchAll((from, to) =>
     supabase
       .from("assets")
-      .select(`id, name, brand, model_number, serial_number, image_path, created_at,
-        category:asset_categories!inner(slug, name), warranties(end_date), service_records(service_date)`)
+      .select(`id, name, brand, model_number, serial_number, purchase_date, image_path, created_at,
+        category:asset_categories!inner(slug, name), warranties(end_date), service_records(service_date), maintenance_reminders(due_date)`)
       .eq("household_id", household.id)
       .in("service_records.approval_status", COUNTED_RECORDS)
       .order("service_date", { referencedTable: "service_records", ascending: false })
       .limit(1, { referencedTable: "service_records" })
+      .eq("maintenance_reminders.kind", "maintenance")
+      .is("maintenance_reminders.completed_at", null)
+      .order("due_date", { referencedTable: "maintenance_reminders" })
+      .limit(1, { referencedTable: "maintenance_reminders" })
       .order("created_at", { ascending: false })
       .order("id")
       .range(from, to),
   );
-  const images = await signImages(rows.flatMap((row) => row.image_path ?? []));
+  const images = await signImages(!photos ? [] : rows.flatMap((row) => row.image_path ?? []));
   const today = todayInIndia();
   return rows.map((row) => ({
     id: row.id,
@@ -61,7 +68,9 @@ export async function listAssets(): Promise<AssetSummary[]> {
     serialNumber: row.serial_number,
     category: row.category,
     warranty: warrantyStatus(row.warranties, today),
+    purchaseDate: row.purchase_date,
     lastServiceDate: row.service_records[0]?.service_date ?? null,
+    nextDueDate: row.maintenance_reminders[0]?.due_date ?? null,
     createdAt: row.created_at,
     imageUrl: (row.image_path && images.get(row.image_path)) || null,
   }));
@@ -76,7 +85,7 @@ export async function getAsset(id: string) {
     .from("assets")
     .select(`*, category:asset_categories!inner(id, slug, name),
       warranties(id, warranty_type, provider, start_date, end_date, coverage_notes, notify_days_before, created_at),
-      documents(id, kind, file_name, size_bytes, created_at, warranty_id),
+      documents(id, kind, file_name, size_bytes, created_at, warranty_id, invoice_number),
       service_records(${SERVICE_COLUMNS}),
       maintenance_reminders(${REMINDER_COLUMNS})`)
     .eq("id", id)

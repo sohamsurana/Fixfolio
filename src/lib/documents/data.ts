@@ -4,7 +4,7 @@ import { requireViewer } from "@/lib/auth/viewer";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 
-const DOCUMENT_COLUMNS = "id, kind, file_name, mime_type, size_bytes, created_at, asset_id, warranty_id";
+const DOCUMENT_COLUMNS = "id, kind, file_name, mime_type, size_bytes, created_at, asset_id, warranty_id, invoice_number, tax_amount";
 
 /** Every document in the household, newest first. */
 export async function listDocuments() {

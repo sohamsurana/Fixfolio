@@ -107,14 +107,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "asset_id": string | null,"created_at": string,"file_name": string,"household_id": string,"id": string,"kind": string,"mime_type": string,"service_record_id": string | null,"size_bytes": number,"storage_path": string,"updated_at": string,"uploaded_by": string | null,"warranty_id": string | null
+                    "asset_id": string | null,"created_at": string,"file_name": string,"household_id": string,"id": string,"invoice_number": string | null,"kind": string,"mime_type": string,"service_record_id": string | null,"size_bytes": number,"storage_path": string,"tax_amount": number | null,"updated_at": string,"uploaded_by": string | null,"warranty_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_id"?: string | null,"created_at"?: string,"file_name": string,"household_id": string,"id"?: string,"kind": string,"mime_type": string,"service_record_id"?: string | null,"size_bytes": number,"storage_path": string,"updated_at"?: string,"uploaded_by"?: string | null,"warranty_id"?: string | null
+                    "asset_id"?: string | null,"created_at"?: string,"file_name": string,"household_id": string,"id"?: string,"invoice_number"?: string | null,"kind": string,"mime_type": string,"service_record_id"?: string | null,"size_bytes": number,"storage_path": string,"tax_amount"?: number | null,"updated_at"?: string,"uploaded_by"?: string | null,"warranty_id"?: string | null
                   }
                   Update: {
-                    "asset_id"?: string | null,"created_at"?: string,"file_name"?: string,"household_id"?: string,"id"?: string,"kind"?: string,"mime_type"?: string,"service_record_id"?: string | null,"size_bytes"?: number,"storage_path"?: string,"updated_at"?: string,"uploaded_by"?: string | null,"warranty_id"?: string | null
+                    "asset_id"?: string | null,"created_at"?: string,"file_name"?: string,"household_id"?: string,"id"?: string,"invoice_number"?: string | null,"kind"?: string,"mime_type"?: string,"service_record_id"?: string | null,"size_bytes"?: number,"storage_path"?: string,"tax_amount"?: number | null,"updated_at"?: string,"uploaded_by"?: string | null,"warranty_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -409,7 +409,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "claim_reminder_emails":
+            "claim_ai_scan":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"claim_reminder_emails":
 { Args: { "p_limit": number,"p_secret": string }; Returns: {
               "email": string,"full_name": string,"items": Json,"user_id": string
             }[]

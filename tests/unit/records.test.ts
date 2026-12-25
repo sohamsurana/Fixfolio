@@ -116,8 +116,8 @@ describe("warranty and document forms", () => {
     expect(checkWarranty({ ...warranty, start_date: "2026-02-02", end_date: "2026-02-01" })).toEqual({ ok: false, problems: { end_date: "ends_before_start" } });
   });
   it("allows a paper about the whole home, without a warranty", () => {
-    expect(checkDocument({ file_name: "Policy.pdf", kind: "other", asset_id: "", warranty_id: id })).toMatchObject({ ok: true, document: { asset_id: null, warranty_id: null } });
-    expect(checkDocument({ file_name: " ", kind: "x", asset_id: "1", warranty_id: "" }))
+    expect(checkDocument({ file_name: "Policy.pdf", kind: "other", asset_id: "", warranty_id: id, invoice_number: "", tax_amount: "" })).toMatchObject({ ok: true, document: { asset_id: null, warranty_id: null } });
+    expect(checkDocument({ file_name: " ", kind: "x", asset_id: "1", warranty_id: "", invoice_number: "", tax_amount: "" }))
       .toEqual({ ok: false, problems: { file_name: "required", kind: "choice_invalid", asset_id: "choice_invalid" } });
   });
 });
