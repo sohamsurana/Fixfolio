@@ -32,7 +32,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       title: "Consent",
-      body: ["We ask for your agreement when you create an account. You can withdraw it by asking us to delete your account. We can't provide the service without the account details above."],
+      body: ["We ask for your agreement when you create an account. You can withdraw it at any time by deleting your account in Settings. We can't provide the service without the account details above."],
     },
     {
       title: "Who can see your records",
@@ -48,11 +48,11 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       title: "How long we keep it",
-      body: ["We keep your records while your account is open. The copy inside a resale passport is wiped when you stop sharing it. If its time runs out first, nobody can open it any more, and it is deleted with the asset or your account. When you ask us to delete your account, we delete it with its household records, except anything the law requires us to keep. We delete contact messages once they are no longer needed."],
+      body: ["We keep your records while your account is open. The copy inside a resale passport is wiped when you stop sharing it. If its time runs out first, nobody can open it any more, and it is deleted with the asset or your account. When you delete your account, it goes at once with its household records and files, except anything the law requires us to keep. Copies in our database provider's backups, if any, are replaced over time. If you are a technician, customers keep the records you sent them, with your business name and phone number on them. We delete contact messages once they are no longer needed."],
     },
     {
       title: "Your rights",
-      body: ["Under India's Digital Personal Data Protection Act, 2023, you can ask to see your personal data, correct it, delete it, nominate someone to act for you, and complain about how we handled it. Use the contact page to make a request or a complaint. If you aren't satisfied with our answer, you may approach the Data Protection Board of India."],
+      body: ["Under India's Digital Personal Data Protection Act, 2023, you can ask to see your personal data, correct it, delete it, nominate someone to act for you, and complain about how we handled it. You can correct your details in Profile, and download or delete everything in Settings. For anything else, use the contact page. If you aren't satisfied with our answer, you may approach the Data Protection Board of India."],
     },
     {
       title: "Children",
@@ -106,7 +106,7 @@ export const termsAndConditions: LegalDocument = {
     },
     {
       title: "Ending your account",
-      body: ["You can ask us to close your account at any time through the contact page. If we need to close the service, we will give you notice and time to save your records."],
+      body: ["You can download your records and delete your account at any time in Settings. If we need to close the service, we will give you notice and time to save your records."],
     },
     {
       title: "Law",

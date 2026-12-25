@@ -15,19 +15,27 @@ export const countUnread = cache(async () => {
   return count ?? 0;
 });
 
-export async function getNotifications() {
+/** Whether the person wants emails, and whether this site can send them. */
+export async function getEmailPreference() {
   const { id } = await requireViewer();
   const supabase = await createClient();
-  const [list, profile, ready] = await Promise.all([
-    supabase
-      .from("notifications").select("id, kind, title, link, details, read_at, created_at")
-      .eq("user_id", id).order("created_at", { ascending: false }).order("id").limit(SHOWN),
+  const [profile, ready] = await Promise.all([
     supabase.from("profiles").select("email_notifications").eq("id", id).single(),
     supabase.rpc("email_reminders_ready"),
   ]);
-  const error = list.error ?? profile.error ?? ready.error;
-  if (error) throw new Error(`Notifications could not load: ${error.code}`);
-  return { notifications: list.data!, wantsEmail: profile.data!.email_notifications, emailReady: ready.data === true };
+  const error = profile.error ?? ready.error;
+  if (error) throw new Error(`Email preference could not load: ${error.code}`);
+  return { wanted: profile.data!.email_notifications, ready: ready.data === true };
 }
 
-export type NotificationRow = Awaited<ReturnType<typeof getNotifications>>["notifications"][number];
+export async function getNotifications() {
+  const { id } = await requireViewer();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("notifications").select("id, kind, title, link, details, read_at, created_at")
+    .eq("user_id", id).order("created_at", { ascending: false }).order("id").limit(SHOWN);
+  if (error) throw new Error(`Notifications could not load: ${error.code}`);
+  return data;
+}
+
+export type NotificationRow = Awaited<ReturnType<typeof getNotifications>>[number];

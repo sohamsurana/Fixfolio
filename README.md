@@ -8,7 +8,7 @@ Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Supabase (databa
 
 ## What works today
 
-Fixfolio is built in seven phases. **Phases 1 to 5** are done, and so is phase 6 except for payments.
+Fixfolio is built in seven phases. All seven are built, except for payments.
 
 - Public pages, sign-up with email confirmation, login, logout and password reset
 - The full database, with access rules that keep each household's data separate
@@ -25,6 +25,7 @@ Fixfolio is built in seven phases. **Phases 1 to 5** are done, and so is phase 6
 - Maintenance reminders that can repeat, and notifications in the app every morning. Emails start once [Brevo is set up](#reminder-emails)
 - Technicians: invite one to a single asset with a private link, for as long as you choose, and approve or decline each record they send. They have their own area at `/provider`
 - Resale passports: a read-only copy of one asset's history for a buyer, with a link that expires and can be stopped. You see exactly what is shared before you agree
+- Settings: password, reminder emails, a download of everything saved about you, and account deletion
 - A plan page with what you're using and the planned prices
 
 **Payments are left out for now.** Nobody can pay, so nothing is locked and the planned limits aren't enforced. The database already has tables for subscriptions and payments that only the server can write. `src/config/plans.ts` holds the planned prices, and `src/config/features.ts` the switches for the public pages.
@@ -70,6 +71,7 @@ npm run dev
 | Confirm email | On |
 | Minimum password length | 8 |
 | Password requirements | Letters and digits |
+| Require current password when updating | On, so that an unlocked phone is not enough to take over an account |
 
 **Email.** Supabase's built-in email service only delivers to members of your own Supabase team, and only a few messages an hour. That is enough to try the app yourself. Real users need an SMTP provider connected under Authentication. The free Brevo account below can do that too: enter its SMTP details there.
 
@@ -142,11 +144,15 @@ The browser tests need `.env.local` to point at the local database. GitHub runs 
 
 ## Deploy on Vercel
 
-1. Import the GitHub repository at <https://vercel.com/new>. The defaults are correct.
-2. Add the three `NEXT_PUBLIC_` variables from `.env.example`, with `NEXT_PUBLIC_SITE_URL` set to the live address.
-3. Deploy, then add the live address to the [Supabase settings](#supabase-settings).
+1. Apply any new [database changes](#database-changes) first.
+2. Import the GitHub repository at <https://vercel.com/new>. The defaults are correct.
+3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, with the same values as in `.env.local`. The site's own address is filled in by Vercel. Set `NEXT_PUBLIC_SITE_URL` only for a domain that Vercel doesn't know about.
+4. Deploy, then add the live address to the [Supabase settings](#supabase-settings) as the Site URL and a redirect URL. Until then, links in emails lead to `localhost`.
+5. Connect an SMTP provider there too. Until then, only members of your Supabase team receive the email that confirms a new account, so nobody else can sign up.
 
-These variables are built into the site, so redeploy after changing one. Vercel's free plan is for personal, non-commercial use only: move to a paid plan or another host before charging customers.
+These variables are built into the site, so redeploy after changing one. `vercel.json` runs the server code in Dublin, next to the database in Ireland. If the database moves, move that too: every page asks the database several questions, and each would cross an ocean.
+
+Vercel's free plan is for personal, non-commercial use only: move to a paid plan or another host before charging customers.
 
 ## Where things are
 
@@ -159,7 +165,7 @@ These variables are built into the site, so redeploy after changing one. Vercel'
 | `src/content/legal.ts` | Privacy policy and terms |
 | `src/lib` | Login, asset, service, reminder and dashboard rules, Supabase clients, Indian number and date formats |
 | `supabase` | Migrations, the function that sends reminder emails, email templates, local settings and demo data |
-| `docs` | [Database and access rules](docs/database.md), [server routes](docs/api.md) |
+| `docs` | [Database and access rules](docs/database.md), [server routes](docs/api.md), [what is and isn't done](docs/status.md) |
 
 ## Known limits
 
@@ -179,4 +185,7 @@ These variables are built into the site, so redeploy after changing one. Vercel'
 - A resale passport has no photo, and a buyer can't open the bill. It shows what the owner entered: Fixfolio doesn't check the item or who owns it.
 - A passport link can't be shown again after it is created. Make a new one if it gets lost.
 - "Expected costs" counts a repeating reminder once, for its next date.
-- If someone uploads a file and closes the page before saving, the file stays in private storage, unused.
+- If someone uploads a file and closes the page before saving, the file stays in private storage, unused, until they delete their account.
+- Nothing limits how much one account can upload. Supabase's free plan holds 1 GB for everyone together, so watch its storage page once other people join.
+- The data download lists files but doesn't contain them.
+- After a password change, another device can keep working for up to an hour, until its login needs renewing.

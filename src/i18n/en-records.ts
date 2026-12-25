@@ -218,7 +218,7 @@ export const enRecords = {
     warrantyExtended: "The extended warranty ends on {date}",
     email: "Email me too",
     emailHint: "One email on the days something needs attention, sent to {email}.",
-    emailNotReady: "Fixfolio can't send reminder emails yet, so alerts only appear here for now. Your choice is saved for when it can.",
+    emailNotReady: "Fixfolio can't send reminder emails yet, so alerts only appear in the app for now. Your choice is saved for when it can.",
     emailOn: "Reminder emails are on",
     emailOff: "Reminder emails are off",
     failed: "That didn't save. Check your connection and try again.",

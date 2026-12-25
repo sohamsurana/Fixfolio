@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, ChartColumn, Ellipsis, FileText, House, Package, Plus, Store, UserRound, UserRoundCheck, Wrench, X, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, ChartColumn, Ellipsis, FileText, House, Package, Plus, Settings, Store, UserRound, UserRoundCheck, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog } from "radix-ui";
@@ -20,6 +20,7 @@ const destinations = (t: Labels) => ({
   technicians: { href: "/technicians", label: t.technicians, icon: UserRoundCheck },
   analytics: { href: "/analytics", label: t.analytics, icon: ChartColumn },
   profile: { href: "/profile", label: t.profile, icon: UserRound },
+  settings: { href: "/settings", label: t.settings, icon: Settings },
 }) satisfies Record<string, Item>;
 
 function useIsCurrent() {
@@ -73,9 +74,9 @@ const tabStyles =
 export function TabBar({ t, isTechnician }: { t: Labels; isTechnician: boolean }) {
   const isCurrent = useIsCurrent();
   const [open, setOpen] = useState(false);
-  const { dashboard, assets, reminders, service, documents, technicians, analytics, profile } = destinations(t);
+  const { dashboard, assets, reminders, service, documents, technicians, analytics, profile, settings } = destinations(t);
   const items: Item[] = [dashboard, assets, { href: "/assets/new", label: t.addShort, icon: Plus }, reminders];
-  const more: Item[] = [service, documents, technicians, analytics, profile, ...(isTechnician ? [providerArea(t)] : [])];
+  const more: Item[] = [service, documents, technicians, analytics, profile, settings, ...(isTechnician ? [providerArea(t)] : [])];
   return (
     <nav aria-label={t.label} className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid h-16 max-w-lg grid-cols-5">

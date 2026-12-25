@@ -625,6 +625,47 @@ describe("deleting an account", () => {
   });
 });
 
+describe("deleting your own account", () => {
+  const pdf = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+
+  it("refuses visitors, and anyone who hasn't just typed their password", async () => {
+    expect((await visitor.rpc("delete_my_account")).error?.code).toBe(DENIED);
+
+    const person = await createPerson("Unlocked");
+    const { data: account } = await admin.auth.admin.getUserById(person.id);
+    const link = await admin.auth.admin.generateLink({ type: "magiclink", email: account.user!.email! });
+    const byEmail = newClient(local.PUBLISHABLE_KEY);
+    expect((await byEmail.auth.verifyOtp({ token_hash: link.data.properties!.hashed_token, type: "email" })).error).toBeNull();
+    expect((await byEmail.rpc("delete_my_account")).data).toBe("login_needed");
+    expect((await admin.from("assets").select("id").eq("id", person.asset)).data).toHaveLength(1);
+    await admin.auth.admin.deleteUser(person.id);
+  });
+
+  it("waits until every file is gone, then removes the person and nobody else", async () => {
+    const person = await createPerson("Leaving");
+    const path = `${person.household}/${randomUUID()}.pdf`;
+    expect((await person.client.storage.from("documents").upload(path, pdf)).error).toBeNull();
+    expect((await person.client.rpc("delete_my_account")).data).toBe("files_left");
+    expect((await person.client.from("assets").select("id")).data).toHaveLength(1);
+
+    await person.client.storage.from("documents").remove([path]);
+    expect((await person.client.rpc("delete_my_account")).data).toBe("deleted");
+    expect((await admin.auth.admin.getUserById(person.id)).data.user).toBeNull();
+    expect((await admin.from("households").select("id").eq("id", person.household)).data).toEqual([]);
+    expect((await asha.client.from("assets").select("id").eq("id", asha.asset)).data).toHaveLength(1);
+  });
+});
+
+describe("a stolen or shared phone", () => {
+  it("can't change the password without the current one", async () => {
+    const person = await createPerson("Careful");
+    expect((await person.client.auth.updateUser({ password: "taken-over-1" })).error?.code).toBe("current_password_required");
+    expect((await person.client.auth.updateUser({ password: "taken-over-1", current_password: "a-guess-1" })).error?.code).toBe("current_password_invalid");
+    expect((await person.client.auth.updateUser({ password: "new-horse-2", current_password: password })).error).toBeNull();
+    await admin.auth.admin.deleteUser(person.id);
+  });
+});
+
 describe("resale passports", () => {
   type Args = Database["public"]["Functions"]["create_resale_passport"]["Args"];
   const nothing = { p_serial: false, p_price: false, p_costs: false, p_documents: false };

@@ -423,6 +423,9 @@ isOneToOne: false
 "create_resale_passport":
 { Args: { "p_asset_id": string,"p_consent": boolean,"p_costs": boolean,"p_days": number,"p_documents": boolean,"p_fingerprint": string,"p_price": boolean,"p_serial": boolean }; Returns: string
                            },
+"delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "email_reminders_ready":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },

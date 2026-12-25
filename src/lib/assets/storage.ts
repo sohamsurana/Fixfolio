@@ -30,3 +30,19 @@ export async function removeFiles(supabase: Supabase, bucket: Bucket, paths: str
   const { error } = await supabase.storage.from(bucket).remove(paths);
   if (error) console.error(`Files could not be removed from ${bucket}`, error.message);
 }
+
+/** Deletes every file of a household, including uploads that never became a document. False if any may be left. */
+export async function removeHouseholdFiles(supabase: Supabase, householdId: string) {
+  for (const bucket of ["documents", "asset-images"] as const) {
+    const files = supabase.storage.from(bucket);
+    for (;;) {
+      const { data, error } = await files.list(householdId, { limit: 100 });
+      if (error) return false;
+      if (data.length === 0) break;
+      const removed = await files.remove(data.map(({ name }) => `${householdId}/${name}`));
+      // Nothing removed means that asking again would never end.
+      if (removed.error || removed.data.length === 0) return false;
+    }
+  }
+  return true;
+}

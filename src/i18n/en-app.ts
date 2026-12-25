@@ -1,6 +1,7 @@
 import { enInsights } from "./en-insights";
 import { enPassports } from "./en-passports";
 import { enRecords } from "./en-records";
+import { enSettings } from "./en-settings";
 import { enTechnicians } from "./en-technicians";
 
 /** Text for the signed-in app. Kept apart from the public pages so each stays easy to translate. */
@@ -9,8 +10,9 @@ export const enApp = {
   ...enInsights,
   ...enTechnicians,
   ...enPassports,
+  ...enSettings,
   nav: {
-    label: "Main", dashboard: "Dashboard", assets: "Assets", add: "Add asset", addShort: "Add", profile: "Profile",
+    label: "Main", dashboard: "Dashboard", assets: "Assets", add: "Add asset", addShort: "Add", profile: "Profile", settings: "Settings",
     service: "Service history", analytics: "Spending", reminders: "Reminders", documents: "Documents", technicians: "Technicians", provider: "Technician area", notifications: "Notifications", more: "More", closeMore: "Close",
   },
   common: {

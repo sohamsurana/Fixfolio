@@ -82,18 +82,16 @@ export function InviteForm({ t, assets, assetId }: { t: T; assets: AssetName[]; 
       </div>
 
       <dl className="divide-y rounded-xl border bg-card px-4 text-[0.9375rem] leading-relaxed sm:px-5" aria-live="polite">
-        <div className="flex gap-3 py-4">
-          <Eye className="mt-1 size-4 shrink-0 text-brand" aria-hidden />
-          <div><dt className="font-medium">{f.seesTitle}</dt><dd className="text-slate-600">{values.history === "yes" ? f.seesHistory : f.sees}</dd></div>
+        <div className="relative py-4 pl-7">
+          <dt className="font-medium"><Eye className="absolute left-0 mt-1 size-4 text-brand" aria-hidden />{f.seesTitle}</dt><dd className="text-slate-600">{values.history === "yes" ? f.seesHistory : f.sees}</dd>
         </div>
-        <div className="flex gap-3 py-4">
-          <EyeOff className="mt-1 size-4 shrink-0 text-slate-500" aria-hidden />
-          <div><dt className="font-medium">{f.seesNotTitle}</dt><dd className="text-slate-600">{f.seesNot}</dd></div>
+        <div className="relative py-4 pl-7">
+          <dt className="font-medium"><EyeOff className="absolute left-0 mt-1 size-4 text-slate-500" aria-hidden />{f.seesNotTitle}</dt><dd className="text-slate-600">{f.seesNot}</dd>
         </div>
       </dl>
 
       {error && <Notice tone="error">{error}</Notice>}
-      <div className="flex gap-2.5">
+      <div className="flex flex-wrap gap-2.5">
         <Button type="submit" size="lg" disabled={working} className="flex-1 sm:flex-none">{working ? f.working : f.submit}</Button>
         <Button asChild size="lg" variant="outline"><Link href="/technicians">{t.common.cancel}</Link></Button>
       </div>
