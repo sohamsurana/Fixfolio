@@ -66,7 +66,7 @@ export function RegisterForm({
       },
     });
     if (authError) {
-      setError(authErrorMessage(authError, t.errors));
+      setError(authErrorMessage(authError, t.errors, { sendsEmail: true }));
       setPending(false);
       return;
     }
@@ -145,7 +145,7 @@ function CheckEmail({ t, email, next, onBack }: { t: Messages["auth"]; email: st
       email,
       options: { emailRedirectTo: confirmUrl(next) },
     });
-    setResult(error ? { tone: "error", text: authErrorMessage(error, t.errors) } : { tone: "success", text: t.register.resent });
+    setResult(error ? { tone: "error", text: authErrorMessage(error, t.errors, { sendsEmail: true }) } : { tone: "success", text: t.register.resent });
   }
 
   return (

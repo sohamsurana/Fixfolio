@@ -1,4 +1,7 @@
+import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
+import { getMessages } from "@/i18n";
+import { authErrorMessage } from "@/lib/auth/errors";
 import { isPrivatePath, isSignedOutOnlyPath, safeNextPath } from "@/lib/auth/routes";
 import { checkEmail, checkFullName, checkNewPassword } from "@/lib/auth/validation";
 import { config } from "@/proxy";
@@ -69,5 +72,15 @@ describe("form checks", () => {
     expect(checkFullName("आशा")).toBeNull();
     expect(checkFullName(" ")).toBe("required");
     expect(checkFullName("a".repeat(121))).toBe("too_long");
+  });
+});
+
+describe("login error messages", () => {
+  const t = getMessages().auth.errors;
+
+  it("blames the connection only when nothing answered", () => {
+    expect(authErrorMessage(new AuthRetryableFetchError("Failed to fetch", 0), t)).toBe(t.network);
+    expect(authErrorMessage(new AuthRetryableFetchError("Bad gateway", 502), t)).toBe(t.server);
+    expect(authErrorMessage(new AuthRetryableFetchError("Error sending confirmation email", 500), t, { sendsEmail: true })).toBe(t.emailServiceDown);
   });
 });

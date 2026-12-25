@@ -3,9 +3,16 @@ import type { Messages } from "@/i18n";
 
 type AuthErrors = Messages["auth"]["errors"];
 
-/** Turns Supabase's error codes into words a person can act on. */
-export function authErrorMessage(error: AuthError, t: AuthErrors) {
-  if (error.name === "AuthRetryableFetchError") return t.network;
+/**
+ * Turns Supabase's error codes into words a person can act on. `sendsEmail` is for
+ * requests that send one, because a failing email service answers with a bare 500.
+ */
+export function authErrorMessage(error: AuthError, t: AuthErrors, { sendsEmail = false } = {}) {
+  // Supabase uses this one name both when there was no answer at all (status 0) and when its server failed.
+  if (error.name === "AuthRetryableFetchError") {
+    if (!error.status) return t.network;
+    return sendsEmail ? t.emailServiceDown : t.server;
+  }
   switch (error.code) {
     case "invalid_credentials":
       return t.invalidCredentials;
