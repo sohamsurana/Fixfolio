@@ -75,6 +75,12 @@ They follow the same pattern as the asset actions: check who is signed in, check
 
 The technician's area is `/provider`, and its actions are in `src/app/provider/actions.ts`: `saveBusiness(input, categories)`, `sendRecord(id, input, parts)` and `withdrawRecord(id)`. All of them go through the [database functions](database.md#technicians-and-consent), which make the real checks.
 
+## Resale passports
+
+`/passport/[token]` is the buyer's page. It needs no login, is kept out of search engines, and gives the same answer for every link that doesn't work.
+
+The owner's actions are in `src/app/(app)/assets/[id]/passport/actions.ts`: `loadPreview(assetId, options)`, `createPassport(assetId, options, days, fingerprint, consent)` and `stopPassport(id)`. The [database functions](database.md#resale-passports) build the report and make the real checks.
+
 ## `GET /service-history/export`
 
 Downloads the service records as a CSV file. It takes the same filters as the page (`asset`, `type`, `year`). Text that a spreadsheet would run as a formula is made harmless.

@@ -8,7 +8,7 @@ Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Supabase (databa
 
 ## What works today
 
-Fixfolio is built in seven phases. **Phases 1 to 5** are done.
+Fixfolio is built in seven phases. **Phases 1 to 5** are done, and so is phase 6 except for payments.
 
 - Public pages, sign-up with email confirmation, login, logout and password reset
 - The full database, with access rules that keep each household's data separate
@@ -24,8 +24,10 @@ Fixfolio is built in seven phases. **Phases 1 to 5** are done.
 - Warranties: more than one for each asset, with cover, the warranty card and alerts before the end date
 - Maintenance reminders that can repeat, and notifications in the app every morning. Emails start once [Brevo is set up](#reminder-emails)
 - Technicians: invite one to a single asset with a private link, for as long as you choose, and approve or decline each record they send. They have their own area at `/provider`
+- Resale passports: a read-only copy of one asset's history for a buyer, with a link that expires and can be stopped. You see exactly what is shared before you agree
+- A plan page with what you're using and the planned prices
 
-Resale links and payments come in later phases. Until then the app marks them "Coming soon". `src/config/features.ts` holds the switches for the public pages.
+**Payments are left out for now.** Nobody can pay, so nothing is locked and the planned limits aren't enforced. The database already has tables for subscriptions and payments that only the server can write. `src/config/plans.ts` holds the planned prices, and `src/config/features.ts` the switches for the public pages.
 
 ## Run it on your computer
 
@@ -115,7 +117,7 @@ Supabase pauses free projects that nobody uses for a week, and the job stops wit
 
 ## Database changes
 
-Every change is a file in `supabase/migrations`. **Apply new ones before you run or deploy the version that brings them.** If the Technicians pages say that the database needs an update, this step was missed. To apply new ones to a hosted project:
+Every change is a file in `supabase/migrations`. **Apply new ones before you run or deploy the version that brings them.** If a page says that it needs a database update, this step was missed. To apply new ones to a hosted project:
 
 ```bash
 npx supabase login
@@ -168,11 +170,13 @@ These variables are built into the site, so redeploy after changing one. Vercel'
 - News about technicians and their records appears in the app only. It is not emailed.
 - A technician can't attach a photo or a bill to a record. The customer can add it under Documents.
 - With the email templates above, someone who signs up from an invitation has to open the link again after confirming their email.
-- The Technician plan's price isn't charged until phase 6, so the technician area is free.
+- There is no way to pay yet, so every feature, including the technician area, is free.
 - Alerts go out once a day. If a run is missed, the next one catches up on the past week.
 - Warranty and reminder dates follow Indian time.
 - The interface is in English only.
 - Date boxes follow the language set in the browser, so some show MM/DD/YYYY while typing. Saved dates always appear as DD/MM/YYYY.
-- The free plan's limits (10 assets, 100 MB) are shown on the pricing page but not enforced until phase 6.
+- The free plan's limits (10 assets, 100 MB) are shown on the pricing and plan pages but not enforced.
+- A resale passport has no photo, and a buyer can't open the bill. It shows what the owner entered: Fixfolio doesn't check the item or who owns it.
+- A passport link can't be shown again after it is created. Make a new one if it gets lost.
 - "Expected costs" counts a repeating reminder once, for its next date.
 - If someone uploads a file and closes the page before saving, the file stays in private storage, unused.

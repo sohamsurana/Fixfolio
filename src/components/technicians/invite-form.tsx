@@ -1,16 +1,15 @@
 "use client";
 
-import { Copy, Eye, EyeOff, MessageCircle } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
 import { inviteTechnician } from "@/app/(app)/technicians/actions";
 import { AssetSelect } from "@/components/records/asset-select";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { TextField, useFields } from "@/components/ui/form-parts";
-import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
+import { ShareLink } from "@/components/ui/share-link";
 import { fill, type Messages } from "@/i18n";
 import type { AssetName } from "@/lib/assets/data";
 import type { FieldProblem } from "@/lib/forms/checks";
@@ -41,7 +40,13 @@ export function InviteForm({ t, assets, assetId }: { t: T; assets: AssetName[]; 
     else setError(result.limited ? f.limited : t.common.failed);
   }
 
-  if (link) return <InviteLink t={f} link={link} name={values.name.trim()} asset={asset} />;
+  if (link) {
+    return (
+      <ShareLink title={fill(f.readyTitle, { name: values.name.trim() })} body={fill(f.readyBody, { asset })} link={link} message={fill(f.message, { asset, link })} labels={f}>
+        <Button asChild variant="ghost"><Link href="/technicians">{f.done}</Link></Button>
+      </ShareLink>
+    );
+  }
 
   return (
     <Form onSubmit={onSubmit} className="max-w-xl space-y-6">
@@ -93,36 +98,5 @@ export function InviteForm({ t, assets, assetId }: { t: T; assets: AssetName[]; 
         <Button asChild size="lg" variant="outline"><Link href="/technicians">{t.common.cancel}</Link></Button>
       </div>
     </Form>
-  );
-}
-
-function InviteLink({ t, link, name, asset }: { t: T["inviteForm"]; link: string; name: string; asset: string }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  // The form has gone, so take screen readers to what replaced it.
-  useEffect(() => heading.current?.focus(), []);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      toast.success(t.copied);
-    } catch {
-      toast.error(t.copyFailed);
-    }
-  }
-
-  return (
-    <section className="max-w-xl rounded-xl border bg-card p-5 sm:p-8">
-      <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none [overflow-wrap:anywhere]">{fill(t.readyTitle, { name })}</h2>
-      <p className="mt-2 leading-relaxed text-slate-600 [overflow-wrap:anywhere]">{fill(t.readyBody, { asset })}</p>
-      <Input readOnly aria-label={t.link} value={link} onFocus={(event) => event.target.select()} className="mt-5 bg-muted" />
-      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-        <Button asChild size="lg">
-          <a href={`https://wa.me/?text=${encodeURIComponent(fill(t.message, { asset, link }))}`} target="_blank" rel="noreferrer"><MessageCircle aria-hidden />{t.whatsapp}</a>
-        </Button>
-        <Button size="lg" variant="outline" onClick={copy}><Copy aria-hidden />{t.copy}</Button>
-      </div>
-      <p className="mt-5 text-sm leading-relaxed text-muted-foreground">{t.once}</p>
-      <Button asChild variant="ghost" className="-ml-4 mt-2"><Link href="/technicians">{t.done}</Link></Button>
-    </section>
   );
 }

@@ -265,14 +265,14 @@ isOneToOne: false
                   ]
                 },"resale_passports": {
                   Row: {
-                    "asset_id": string,"consented_at": string,"created_at": string,"created_by": string | null,"expires_at": string,"household_id": string,"id": string,"include_documents": boolean,"include_purchase_price": boolean,"include_serial_number": boolean,"include_service_costs": boolean,"revoked_at": string | null,"token_hash": string,"updated_at": string
+                    "asset_id": string,"consented_at": string,"created_at": string,"created_by": string | null,"expires_at": string,"household_id": string,"id": string,"include_documents": boolean,"include_purchase_price": boolean,"include_serial_number": boolean,"include_service_costs": boolean,"report": NonNullable<Json>,"revoked_at": string | null,"token_hash": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_id": string,"consented_at": string,"created_at"?: string,"created_by"?: string | null,"expires_at": string,"household_id": string,"id"?: string,"include_documents"?: boolean,"include_purchase_price"?: boolean,"include_serial_number"?: boolean,"include_service_costs"?: boolean,"revoked_at"?: string | null,"token_hash": string,"updated_at"?: string
+                    "asset_id": string,"consented_at": string,"created_at"?: string,"created_by"?: string | null,"expires_at": string,"household_id": string,"id"?: string,"include_documents"?: boolean,"include_purchase_price"?: boolean,"include_serial_number"?: boolean,"include_service_costs"?: boolean,"report": NonNullable<Json>,"revoked_at"?: string | null,"token_hash": string,"updated_at"?: string
                   }
                   Update: {
-                    "asset_id"?: string,"consented_at"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"household_id"?: string,"id"?: string,"include_documents"?: boolean,"include_purchase_price"?: boolean,"include_serial_number"?: boolean,"include_service_costs"?: boolean,"revoked_at"?: string | null,"token_hash"?: string,"updated_at"?: string
+                    "asset_id"?: string,"consented_at"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"household_id"?: string,"id"?: string,"include_documents"?: boolean,"include_purchase_price"?: boolean,"include_serial_number"?: boolean,"include_service_costs"?: boolean,"report"?: NonNullable<Json>,"revoked_at"?: string | null,"token_hash"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -420,6 +420,9 @@ isOneToOne: false
               "email": string,"full_name": string,"items": Json,"user_id": string
             }[]
                            },
+"create_resale_passport":
+{ Args: { "p_asset_id": string,"p_consent": boolean,"p_costs": boolean,"p_days": number,"p_documents": boolean,"p_fingerprint": string,"p_price": boolean,"p_serial": boolean }; Returns: string
+                           },
 "email_reminders_ready":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -442,6 +445,11 @@ isOneToOne: false
               "access_days": number,"can_view_history": boolean,"category_name": string,"category_slug": string,"customer_name": string,"own_household": boolean
             }[]
                            },
+"preview_resale_passport":
+{ Args: { "p_asset_id": string,"p_costs": boolean,"p_documents": boolean,"p_price": boolean,"p_serial": boolean }; Returns: {
+              "fingerprint": string,"report": Json
+            }[]
+                           },
 "review_service_record":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string,"p_reminder"?: Json,"p_version": string }; Returns: string
                            },
@@ -453,6 +461,9 @@ isOneToOne: false
                            },
 "send_service_record":
 { Args: { "p_id": string,"p_parts"?: Json,"p_permission_id": string,"p_record": Json }; Returns: string
+                           },
+"stop_resale_passport":
+{ Args: { "p_id": string }; Returns: boolean
                            },
 "submit_contact_message":
 { Args: { "p_email": string,"p_message": string,"p_name": string }; Returns: string
@@ -470,6 +481,11 @@ isOneToOne: false
 "technician_records":
 { Args: Record<PropertyKey, never>; Returns: {
               "approval_status": string,"asset_name": string,"category_name": string,"customer_name": string,"description": string,"id": string,"labour_charges": number,"next_service_date": string,"notes": string,"other_charges": number,"parts": Json,"parts_cost": number,"permission_id": string,"review_note": string,"reviewed_at": string,"service_date": string,"service_type": string,"total_amount": number,"updated_at": string
+            }[]
+                           },
+"view_resale_passport":
+{ Args: { "p_token": string }; Returns: {
+              "created_at": string,"expires_at": string,"report": Json
             }[]
                            },
 "withdraw_service_record":

@@ -9,9 +9,9 @@ import { DeleteAssetButton } from "@/components/assets/delete-buttons";
 import { DetailsList } from "@/components/assets/details-list";
 import { WarrantyBadge } from "@/components/assets/warranty-badge";
 import { DocumentList } from "@/components/records/document-list";
+import { PassportLinks } from "@/components/passports/passport-links";
 import { ReminderList } from "@/components/records/reminder-list";
 import { ServiceList } from "@/components/records/service-list";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fill, getMessages, plural } from "@/i18n";
@@ -20,6 +20,7 @@ import { warrantyStatus, type WarrantyStatus } from "@/lib/assets/warranty";
 import { totalSpend } from "@/lib/dashboard/summary";
 import { monthsBetween, todayInIndia } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
+import { listPassports, type Passport } from "@/lib/passports/data";
 import { alertChoices } from "@/lib/reminders/schedule";
 
 const { app } = getMessages();
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/assets/[id]">): P
 
 export default async function AssetPage({ params, searchParams }: PageProps<"/assets/[id]">) {
   const [{ id }, { tab }] = await Promise.all([params, searchParams]);
-  const asset = await getAsset(id);
+  const [asset, passports] = await Promise.all([getAsset(id), listPassports(id)]);
   if (!asset) notFound();
   const today = todayInIndia();
   const props = { asset, today };
@@ -70,7 +71,7 @@ export default async function AssetPage({ params, searchParams }: PageProps<"/as
           { id: "documents", label: t.tabs.documents, content: <Documents {...props} /> },
           { id: "warranty", label: t.tabs.warranty, content: <Warranty {...props} /> },
           { id: "maintenance", label: t.tabs.maintenance, content: <Maintenance {...props} /> },
-          { id: "resale", label: t.tabs.resale, content: <Resale {...props} /> },
+          { id: "resale", label: t.tabs.resale, content: <Resale {...props} passports={passports} /> },
         ]}
       />
     </>
@@ -98,15 +99,6 @@ const row = (label: string, value: string | null) => ({ label, value: value ?? a
 
 function EditLink({ id, children, focus }: { id: string; children: React.ReactNode; focus?: string }) {
   return <Button asChild variant="outline"><Link href={`/assets/${id}/edit${focus ? `#${focus}` : ""}`}>{children}</Link></Button>;
-}
-
-function Soon({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="mt-8 max-w-2xl rounded-xl bg-slate-100 p-4 text-[0.9375rem]">
-      <p className="flex flex-wrap items-center gap-2 font-medium">{title}<Badge className="bg-white">{app.common.comingSoon}</Badge></p>
-      <p className="mt-1 leading-relaxed text-slate-600">{body}</p>
-    </div>
-  );
 }
 
 function Overview({ asset, today }: TabProps) {
@@ -233,7 +225,7 @@ function Maintenance({ asset, today }: TabProps) {
   return <div className="max-w-2xl space-y-5"><ReminderList reminders={ordered} today={today} t={app} />{add}</div>;
 }
 
-function Resale({ asset, today }: TabProps) {
+function Resale({ asset, today, passports }: TabProps & { passports: Passport[] }) {
   const price = asset.expected_resale_price;
   return (
     <div className="max-w-2xl">
@@ -250,7 +242,7 @@ function Resale({ asset, today }: TabProps) {
         ]}
       />
       <div className="mt-5"><EditLink id={asset.id} focus="condition">{t.resaleSet}</EditLink></div>
-      <Soon title={t.passportTitle} body={t.passportBody} />
+      <PassportLinks asset={asset} passports={passports} />
     </div>
   );
 }
