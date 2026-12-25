@@ -624,3 +624,122 @@ describe("deleting an account", () => {
     expect(left.map((result) => result.count)).toEqual([0, 0, 0, 0]);
   });
 });
+
+describe("resale passports", () => {
+  type Args = Database["public"]["Functions"]["create_resale_passport"]["Args"];
+  const nothing = { p_serial: false, p_price: false, p_costs: false, p_documents: false };
+  const everything = { p_serial: true, p_price: true, p_costs: true, p_documents: true };
+  let seller: Person;
+
+  const preview = async (options = nothing) =>
+    (await seller.client.rpc("preview_resale_passport", { p_asset_id: seller.asset, ...options })).data![0];
+  const create = async (options = nothing, args: Partial<Args> = {}) => seller.client.rpc("create_resale_passport", {
+    p_asset_id: seller.asset, ...options, p_days: 30, p_fingerprint: (await preview(options)).fingerprint, p_consent: true, ...args,
+  });
+  const view = async (token: string, client = visitor) => (await client.rpc("view_resale_passport", { p_token: token })).data;
+
+  beforeAll(async () => {
+    seller = await createPerson("Seller");
+    const { id, household: household_id, asset: asset_id } = seller;
+    const base = { household_id, asset_id };
+    const results = await Promise.all([
+      seller.client.from("assets").update({
+        name: "Fridge, call 98765 43210", model_number: "FR-9876543210", serial_number: "SERIAL-1", purchase_price: 27990, purchase_date: "2024-01-05",
+        purchase_location: "Private bazaar", seller_name: "Private shop", notes: "Private note", expected_resale_price: 11111,
+      }).eq("id", asset_id),
+      seller.client.from("warranties").insert({ ...base, end_date: "2027-01-01", provider: "Private provider", coverage_notes: "Private cover" }),
+      admin.from("documents").insert({ ...base, uploaded_by: id, kind: "invoice", file_name: "Private bill.pdf", storage_path: `${household_id}/${randomUUID()}.pdf`, mime_type: "application/pdf", size_bytes: 10, invoice_number: "PRIVATE-9" }),
+      ...([["customer", "not_required", "Own entry, me@example.com"], ["technician", "approved", "Approved entry"], ["technician", "pending", "Pending entry"], ["technician", "rejected", "Declined entry"]] as const)
+        .map(([source, approval_status, description]) => admin.from("service_records").insert({
+          ...base, created_by: id, source, approval_status, description, service_date: "2025-06-09", service_type: "repair",
+          provider_name: "Private technician", provider_phone: "+919812345678", notes: "Private note", labour_charges: 8888,
+        })),
+    ]);
+    for (const { error } of results) expect(error).toBeNull();
+  });
+  afterAll(async () => { await admin.auth.admin.deleteUser(seller.id); });
+
+  it("show a visitor what was agreed to, and nothing about the owner", async () => {
+    const token = (await create()).data!;
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    const [passport] = (await view(token))!;
+    expect(passport.report).toEqual((await preview()).report);
+    expect(Object.keys(passport).sort()).toEqual(["created_at", "expires_at", "report"]);
+    expect(Object.keys(passport.report as object).sort()).toEqual([
+      "brand", "category", "category_slug", "condition", "model_number", "name", "purchase_date", "services", "warranties",
+    ]);
+    const text = JSON.stringify(passport);
+    for (const secret of [seller.id, seller.household, seller.asset, "Private", "PRIVATE", "Seller", "98765 43210", "9812345678", "me@example.com", "SERIAL-1", "27990", "11111", "8888", "Pending entry", "Declined entry"]) {
+      expect(text).not.toContain(secret);
+    }
+    expect(passport.report).toMatchObject({ name: "Fridge, call •••", model_number: "FR-9876543210" });
+    const services = (passport.report as { services: { description: string; confirmed: boolean }[] }).services;
+    expect(services.map((row) => [row.description, row.confirmed]).sort()).toEqual([["Approved entry", true], ["Own entry, •••", false]]);
+  });
+
+  it("add only the extras that were chosen, and never the files", async () => {
+    const [passport] = (await view((await create(everything)).data!))!;
+    expect(passport.report).toMatchObject({ serial_number: "SERIAL-1", purchase_price: 27990, documents: [{ kind: "invoice", count: 1 }] });
+    expect((passport.report as { services: { total: number }[] }).services.map((row) => row.total)).toEqual([8888, 8888]);
+    expect(JSON.stringify(passport)).not.toMatch(/private|\.pdf/i);
+  });
+
+  it("stay a copy of what the owner checked", async () => {
+    const { fingerprint } = await preview();
+    const token = (await create()).data!;
+    const added = await seller.client.from("service_records").insert({ household_id: seller.household, asset_id: seller.asset, service_date: "2025-07-01", service_type: "repair", description: "Later entry" }).select("id").single();
+    expect(JSON.stringify(await view(token))).not.toContain("Later entry");
+    const stale = await create(nothing, { p_fingerprint: fingerprint });
+    expect([stale.error, stale.data]).toEqual([null, null]);
+    await seller.client.from("service_records").delete().eq("id", added.data!.id);
+  });
+
+  it("need consent, a sensible length and one's own asset", async () => {
+    expect((await create(nothing, { p_consent: false })).error?.code).toBe("22023");
+    expect((await create(nothing, { p_days: 91 })).error?.code).toBe("22023");
+    expect((await create(nothing, { p_days: 0 })).error?.code).toBe("22023");
+    expect((await create(nothing, { p_asset_id: asha.asset })).error?.code).toBe("P0002");
+    expect((await ravi.client.rpc("preview_resale_passport", { p_asset_id: seller.asset, ...nothing })).error?.code).toBe("P0002");
+    const calls = await Promise.all([
+      visitor.rpc("preview_resale_passport", { p_asset_id: seller.asset, ...nothing }),
+      visitor.rpc("create_resale_passport", { p_asset_id: seller.asset, ...nothing, p_days: 7, p_fingerprint: "x", p_consent: true }),
+      visitor.rpc("stop_resale_passport", { p_id: randomUUID() }),
+      seller.client.from("resale_passports").select("report"),
+      seller.client.from("resale_passports").update({ expires_at: "2030-01-01" }).eq("asset_id", seller.asset),
+    ]);
+    expect(calls.map((call) => call.error?.code)).toEqual(calls.map(() => DENIED));
+  });
+
+  it("stop at once when the owner says so, when time is up and when the asset goes", async () => {
+    const newest = async () => (await seller.client.from("resale_passports").select("id").order("created_at", { ascending: false }).limit(1).single()).data!.id;
+    const stopped = (await create()).data!;
+    const id = await newest();
+    expect((await ravi.client.rpc("stop_resale_passport", { p_id: id })).data).toBe(false);
+    expect(await view(stopped)).toHaveLength(1);
+    expect((await seller.client.rpc("stop_resale_passport", { p_id: id })).data).toBe(true);
+    expect(await view(stopped)).toEqual([]);
+    expect((await admin.from("resale_passports").select("report").eq("id", id).single()).data).toEqual({ report: {} });
+
+    const late = (await create()).data!;
+    await admin.from("resale_passports").update({ created_at: "2026-01-01T00:00:00Z", expires_at: "2026-01-08T00:00:00Z" }).eq("id", await newest());
+    expect(await view(late)).toEqual([]);
+    expect(await view("0".repeat(64))).toEqual([]);
+
+    const orphan = (await create()).data!;
+    await seller.client.from("assets").delete().eq("id", seller.asset);
+    expect(await view(orphan)).toEqual([]);
+  });
+
+  it("are limited to 20 a day for each household", async () => {
+    const fresh = await createPerson("Busy");
+    try {
+      const args = { p_asset_id: fresh.asset, ...nothing };
+      const { fingerprint } = (await fresh.client.rpc("preview_resale_passport", args)).data![0];
+      const all = await Promise.all(Array.from({ length: 22 }, () => fresh.client.rpc("create_resale_passport", { ...args, p_days: 7, p_fingerprint: fingerprint, p_consent: true })));
+      expect(all.filter((result) => result.data)).toHaveLength(20);
+      expect(all.filter((result) => result.error?.hint === "rate_limited")).toHaveLength(2);
+    } finally {
+      await admin.auth.admin.deleteUser(fresh.id);
+    }
+  });
+});

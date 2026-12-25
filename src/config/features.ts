@@ -9,7 +9,7 @@ export const featureAvailability = {
   billScanner: true,
   reminders: true,
   technicianAccess: true,
-  resalePassport: false,
+  resalePassport: true,
   payments: false,
 } as const satisfies Record<string, boolean>;
 

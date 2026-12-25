@@ -8,7 +8,7 @@ The migrations in `supabase/migrations` are the source of truth. `tests/db/acces
 
 - Signing up creates a `profiles` row, a `households` row and an owner entry in `household_members`.
 - Almost everything belongs to a household: `assets`, and through them `documents`, `warranties`, `maintenance_reminders`, `service_records` and `service_parts`.
-- `technicians` and `technician_services` hold a technician's own profile. `access_permissions` holds each customer's consent. `resale_passports`, `subscriptions` and `payments` are for phase 6.
+- `technicians` and `technician_services` hold a technician's own profile. `access_permissions` holds each customer's consent. `resale_passports` holds each link to a buyer's report, with the report itself. `subscriptions` and `payments` wait for a payment provider.
 - `asset_categories` is a fixed list that anyone can read.
 - `notifications` holds the alerts that the daily job creates. `private.job_settings` and `private.job_runs` belong to that job, and the API can't reach them.
 - `audit_logs` records changes. Triggers write it, and nobody can edit it through the API.
@@ -23,7 +23,7 @@ The migrations in `supabase/migrations` are the source of truth. `tests/db/acces
 | Service records and parts | Read, add, delete; edit only the ones the household wrote; approve or decline a technician's | Nothing |
 | Technician profile | A technician manages their own | Nothing |
 | Access permissions | Read; give and end through functions | Nothing |
-| Resale passports | Read | Nothing |
+| Resale passports | Read, except the report and the link's hash; create and stop through functions | One report, with its link |
 | Notifications | Read, mark as read, delete own | Nothing |
 | Subscriptions, payments, activity log | Read | Nothing |
 | Contact messages | Send only | Send only |
@@ -50,6 +50,25 @@ A technician never reads a customer's tables. No access rule lets them. They cal
 - **When access ends.** They keep the records they wrote, but no longer see the customer's name or what the asset is called.
 - **Approval.** A record starts as `pending` and counts in no total until it is approved. The customer approves the exact version they saw: if it changed since, nothing happens. After approval nobody can edit it, though the customer can delete it.
 - **Who sent it** comes from the technician's profile, never from the form. Nobody can accept an invitation to their own household.
+
+## Resale passports
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `preview_resale_passport` | Owner | Returns the exact report a buyer would see, with a fingerprint |
+| `create_resale_passport` | Owner | Stores that report and returns the link's secret, once. 20 a day for each household, 90 days at most |
+| `stop_resale_passport` | Owner | Ends the link and wipes the report |
+| `view_resale_passport` | Anyone with the link | Returns the report and its dates, or nothing |
+
+- **A copy, not a window.** The report is stored when the owner agrees to it. Records added later are not in it. Whether a warranty is still running is worked out on the day someone reads it.
+- **What was agreed is what is shared.** Creating needs the fingerprint from the preview. If anything changed since, nothing is created.
+- **Left out, always:** the owner, the shop, who did each service, phone numbers, notes, file names and files, and records that are waiting or declined. Mobile numbers and email addresses typed into a name or description are replaced with dots. Other private text in them is up to the owner, who sees the preview first.
+- **Only if the owner adds them:** serial number, price paid, service costs and the kinds of papers saved.
+- **The link** is a random 256-bit secret, kept only as a hash. A wrong, stopped or expired link gets the same answer.
+
+## Plans
+
+No live row in `subscriptions` means the free plan. Only the server can write there. `src/lib/plans/data.ts` reads the plan, and nothing is limited by it yet, because there is no way to upgrade.
 
 ## The daily job
 

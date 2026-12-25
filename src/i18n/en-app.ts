@@ -1,4 +1,5 @@
 import { enInsights } from "./en-insights";
+import { enPassports } from "./en-passports";
 import { enRecords } from "./en-records";
 import { enTechnicians } from "./en-technicians";
 
@@ -7,6 +8,7 @@ export const enApp = {
   ...enRecords,
   ...enInsights,
   ...enTechnicians,
+  ...enPassports,
   nav: {
     label: "Main", dashboard: "Dashboard", assets: "Assets", add: "Add asset", addShort: "Add", profile: "Profile",
     service: "Service history", analytics: "Spending", reminders: "Reminders", documents: "Documents", technicians: "Technicians", provider: "Technician area", notifications: "Notifications", more: "More", closeMore: "Close",
@@ -240,8 +242,6 @@ export const enApp = {
     maintenanceEmptyBody: "Set one for anything that needs regular care, such as a service every six months.",
     resaleIntro: "What a buyer usually asks about",
     resaleSet: "Set condition and price",
-    passportTitle: "Resale passport",
-    passportBody: "Soon you'll be able to give a buyer a read-only link to this asset's history, without your personal details.",
     paid: "Price paid",
     askingPrice: "Your price",
     servicesRecorded: "Services recorded",

@@ -36,7 +36,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       title: "Who can see your records",
-      body: ["Your household records are visible to you and to members of your household. A technician sees something only if you invite them, and only for one asset and for the time you choose: your name, the asset's name, category, brand, model and serial number, and its past service without costs if you allow it. You can end that at any time. They keep the records they wrote, without your name. Customers who have invited a technician see that technician's business name, phone number, email address and city, and keep them with the records. A buyer sees something only if you choose to share it. We look at your records only if you ask for help that needs it, or if the law requires it."],
+      body: ["Your household records are visible to you and to members of your household. A technician sees something only if you invite them, and only for one asset and for the time you choose: your name, the asset's name, category, brand, model and serial number, and its past service without costs if you allow it. You can end that at any time. They keep the records they wrote, without your name. Customers who have invited a technician see that technician's business name, phone number, email address and city, and keep them with the records. A buyer sees something only if you create a resale passport for one asset. It is a copy, made when you agree to it, of the asset's name, category, brand, model, condition, purchase date, warranty dates and service history, plus the serial number, prices and kinds of papers if you add them. It leaves out your name, your contact details, who did each service and your files. Anyone with the link can open it until the date you choose or until you stop it. We look at your records only if you ask for help that needs it, or if the law requires it."],
     },
     {
       title: "Companies that process data for us",
@@ -48,7 +48,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       title: "How long we keep it",
-      body: ["We keep your records while your account is open. When you ask us to delete your account, we delete it with its household records, except anything the law requires us to keep. We delete contact messages once they are no longer needed."],
+      body: ["We keep your records while your account is open. The copy inside a resale passport is wiped when you stop sharing it. If its time runs out first, nobody can open it any more, and it is deleted with the asset or your account. When you ask us to delete your account, we delete it with its household records, except anything the law requires us to keep. We delete contact messages once they are no longer needed."],
     },
     {
       title: "Your rights",
@@ -84,6 +84,7 @@ export const termsAndConditions: LegalDocument = {
       list: [
         "We don't check that a warranty is valid or that a brand will honour it.",
         "We are not connected with the brands you add unless we clearly say so.",
+        "A resale passport shows what its owner entered. We don't inspect the item, check who owns it or take part in the sale.",
         "An entry marked as confirmed by a technician means that they submitted it and you approved it. It doesn't mean a manufacturer authorised them.",
       ],
     },
