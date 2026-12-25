@@ -103,6 +103,20 @@ test("the sign-up form explains what is missing", async ({ page }) => {
   await expect(page.getByText("Use at least 8 characters.")).toBeVisible();
 });
 
+test("a broken email service is not blamed on the visitor's connection", async ({ page }) => {
+  await page.route("**/auth/v1/signup*", (route) => route.fulfill({
+    status: 500, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" },
+    body: JSON.stringify({ code: 500, error_code: "unexpected_failure", msg: "Error sending confirmation email" }),
+  }));
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill("Meera Joshi");
+  await page.getByLabel("Email address").fill("meera@example.com");
+  await page.getByRole("textbox", { name: "Password" }).fill(password);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("We couldn't send the email because of a problem on our side.")).toBeVisible();
+});
+
 for (const path of ["/dashboard", "/assets", "/assets/new", "/profile", "/onboarding", "/settings", "/subscription"]) {
   test(`${path} sends visitors to log in`, async ({ page }) => {
     await page.goto(path);

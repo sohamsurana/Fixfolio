@@ -31,7 +31,7 @@ export function ForgotPasswordForm({ t, disabled }: { t: Messages["auth"]; disab
       redirectTo: `${window.location.origin}/auth/confirm?next=/reset-password`,
     });
     setPending(false);
-    if (authError) setError(authErrorMessage(authError, t.errors));
+    if (authError) setError(authErrorMessage(authError, t.errors, { sendsEmail: true }));
     else setSentTo(email);
   }
 

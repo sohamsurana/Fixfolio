@@ -387,6 +387,8 @@ export const en = {
       weakPassword: "That password is too easy to guess. Try a longer one.",
       emailNotSent: "We couldn't send the email. Check the address, or try again later.",
       network: "We couldn't reach Fixfolio. Check your connection and try again.",
+      server: "Fixfolio has a problem on our side, not yours. Please try again in a few minutes.",
+      emailServiceDown: "We couldn't send the email because of a problem on our side. Please try again later.",
       unknown: "Something went wrong and nothing was changed. Please try again.",
     },
   },
