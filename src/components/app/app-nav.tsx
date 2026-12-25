@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
+import { ThemePicker } from "@/components/settings/theme-picker";
 import { Button } from "@/components/ui/button";
 import type { Messages } from "@/i18n";
 
@@ -71,7 +72,7 @@ const tabStyles =
   "flex h-full w-full select-none flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground transition-transform duration-150 ease-out active:scale-95 aria-[current=page]:text-brand";
 
 /** Within reach of a thumb. "Add" sits in the middle because it is what people come back to do. */
-export function TabBar({ t, isTechnician }: { t: Labels; isTechnician: boolean }) {
+export function TabBar({ t, theme, isTechnician }: { t: Labels; theme: Messages["theme"]; isTechnician: boolean }) {
   const isCurrent = useIsCurrent();
   const [open, setOpen] = useState(false);
   const { dashboard, assets, reminders, service, documents, technicians, analytics, profile, settings } = destinations(t);
@@ -93,10 +94,10 @@ export function TabBar({ t, isTechnician }: { t: Labels; isTechnician: boolean }
               <Ellipsis className="size-[1.375rem]" aria-hidden />{t.more}
             </Dialog.Trigger>
             <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in lg:hidden" />
+              <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in lg:hidden" />
               <Dialog.Content
                 aria-describedby={undefined}
-                className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl bg-card px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2.5 shadow-xl data-[state=closed]:animate-rise-out data-[state=open]:animate-rise-in lg:hidden"
+                className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl bg-popover px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2.5 shadow-xl data-[state=closed]:animate-rise-out data-[state=open]:animate-rise-in lg:hidden"
               >
                 <div className="flex items-center justify-between">
                   <Dialog.Title className="px-2 text-sm font-medium text-muted-foreground">{t.more}</Dialog.Title>
@@ -114,6 +115,7 @@ export function TabBar({ t, isTechnician }: { t: Labels; isTechnician: boolean }
                     </li>
                   ))}
                 </ul>
+                <ThemePicker t={theme} showLabel className="mt-2 border-t px-2 pt-3" />
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>

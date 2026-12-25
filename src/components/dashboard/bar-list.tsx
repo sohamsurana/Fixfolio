@@ -11,7 +11,7 @@ export function BarList({ bars, format }: { bars: Bar[]; format: (value: number)
             <span className="min-w-0">{bar.label}</span>
             <span className="font-medium tabular-nums">{format(bar.value)}</span>
           </div>
-          <div className="mt-1.5 h-2 rounded-r-[4px] bg-brand" style={{ width: `${Math.max(1, (bar.value / max) * 100)}%` }} />
+          <div className="mt-1.5 h-2 rounded-r-[4px] bg-chart-1" style={{ width: `${Math.max(1, (bar.value / max) * 100)}%` }} />
         </li>
       ))}
     </ul>

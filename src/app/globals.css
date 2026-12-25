@@ -25,7 +25,70 @@
   --border: #e2e8f0;
   --input: #cbd5e1;
   --ring: #2563eb;
+  --band: #172554;
+  --band-foreground: #ffffff;
+  --logo: #172554;
+  --scrim: rgb(2 6 23 / 0.4);
+  --selection: #bfdbfe;
+  --chart-1: #2563eb;
+  --chart-2: #0d9488;
   --radius: 0.625rem;
+}
+
+/*
+ * Dark mode. src/lib/theme.ts puts data-theme on <html> before the first paint.
+ * Surfaces get lighter as they come closer: background, card, popover.
+ * The slate scale is turned around here, so slate-600 is quiet text and slate-300
+ * a firm line in both themes. Print always uses the light colours.
+ */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
+
+    --background: #0b1120;
+    --foreground: #e8edf6;
+    --card: #131b2e;
+    --card-foreground: #e8edf6;
+    --popover: #1a2338;
+    --popover-foreground: #e8edf6;
+    --primary: #dbe5ff;
+    --primary-foreground: #172554;
+    --secondary: #131b2e;
+    --secondary-foreground: #e8edf6;
+    --muted: #223049;
+    --muted-foreground: #9aa8be;
+    --accent: #1c2c54;
+    --accent-foreground: #dbe5ff;
+    --brand: #7aa7ff;
+    --success: #22c55e;
+    --success-foreground: #7ddba0;
+    --warning: #f59e0b;
+    --warning-foreground: #f5c451;
+    --destructive: #dc2626;
+    --destructive-foreground: #fca5a5;
+    --border: #28344c;
+    --input: #44536f;
+    --ring: #7aa7ff;
+    --band: #1a2a5e;
+    --logo: #2c4a9e;
+    --scrim: rgb(0 0 0 / 0.6);
+    --selection: #2c4a8f;
+    --chart-1: #4f86f7;
+    --chart-2: #0fa88a;
+
+    --color-slate-100: #1b2539;
+    --color-slate-200: #28344c;
+    --color-slate-300: #3a4964;
+    --color-slate-400: #6b7a94;
+    --color-slate-500: #8c9ab1;
+    --color-slate-600: #b1bdcf;
+    --color-slate-700: #c6d0de;
+  }
+}
+
+/* Every colour changes at once, instead of each part fading at its own speed. */
+[data-theme-changing] *, [data-theme-changing] ::before, [data-theme-changing] ::after {
+  transition: none !important;
 }
 
 @theme inline {
@@ -55,6 +118,18 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-logo: var(--logo);
+  --color-scrim: var(--scrim);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+
+  /* The sample bill is paper, so it looks the same in both themes. */
+  --color-paper: #fffef8;
+  --color-paper-ink: #1e293b;
+  --color-paper-soft: #475569;
+  --color-paper-line: #94a3b8;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -122,7 +197,7 @@
     cursor: pointer;
   }
   ::selection {
-    background: #bfdbfe;
+    background: var(--selection);
   }
   :focus-visible {
     outline: 2px solid var(--ring);

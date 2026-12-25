@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { DetailsList } from "@/components/assets/details-list";
 import { EmailSwitch } from "@/components/notifications/email-switch";
 import { SettingsSection } from "@/components/settings/section";
+import { ThemePicker } from "@/components/settings/theme-picker";
 import { Button } from "@/components/ui/button";
 import { fill, getMessages } from "@/i18n";
 import { requireViewer } from "@/lib/auth/viewer";
@@ -12,7 +13,7 @@ import { getEmailPreference } from "@/lib/notifications/data";
 import { getPlan } from "@/lib/plans/data";
 import { profileInput } from "@/lib/profile/input";
 
-const { app, pricing } = getMessages();
+const { app, pricing, theme } = getMessages();
 const { settings: t, profile: fields, notifications: alerts, service } = app;
 export const metadata: Metadata = { title: t.title };
 
@@ -50,6 +51,7 @@ export default async function SettingsPage() {
           messages={{ on: alerts.emailOn, off: alerts.emailOff, failed: alerts.failed }}
         />
       </SettingsSection>
+      <SettingsSection title={theme.label} body={t.themeBody} action={<ThemePicker t={theme} />} />
       <SettingsSection title={t.language} body={t.languageBody} />
       <SettingsSection
         title={t.plan} body={fill(t.planBody, { plan: pricing[plan.name].name })}

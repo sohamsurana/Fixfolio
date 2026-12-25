@@ -24,12 +24,12 @@ export function BillView({ pages, place, pageLabel }: { pages: ScannedPage[]; pl
       {pages.map((page, index) => (
         <div key={page.image} className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element -- a picture made on this device, so there is nothing to optimise */}
-          <img src={page.image} width={page.width} height={page.height} alt={fill(pageLabel, { page: index + 1 })} className="h-auto w-full bg-card" />
+          <img src={page.image} width={page.width} height={page.height} alt={fill(pageLabel, { page: index + 1 })} className="h-auto w-full bg-white" />
           {place?.page === index && (
             <span
               ref={mark}
               aria-hidden
-              className="pointer-events-none absolute rounded-sm bg-brand/15 outline-2 outline-offset-2 outline-brand"
+              className="pointer-events-none absolute rounded-sm bg-[#2563eb]/15 outline-2 outline-offset-2 outline-[#2563eb]"
               style={{ left: `${place.left * 100}%`, top: `${place.top * 100}%`, width: `${(place.right - place.left) * 100}%`, height: `${(place.bottom - place.top) * 100}%` }}
             />
           )}

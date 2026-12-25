@@ -31,7 +31,7 @@ export function EmailSwitch({ initial, label, hint, messages }: {
         id="email-reminders" checked={on} onCheckedChange={change} disabled={saving} aria-describedby="email-reminders-hint"
         className="relative h-7 w-12 shrink-0 rounded-full bg-slate-400 transition-colors duration-150 ease-out after:absolute after:-inset-2 data-[state=checked]:bg-brand"
       >
-        <Switch.Thumb className="block size-6 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform duration-150 ease-out data-[state=checked]:translate-x-[1.375rem]" />
+        <Switch.Thumb className="block size-6 translate-x-0.5 rounded-full bg-white data-[state=checked]:bg-primary-foreground shadow-sm transition-transform duration-150 ease-out data-[state=checked]:translate-x-[1.375rem]" />
       </Switch.Root>
     </div>
   );

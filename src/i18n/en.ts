@@ -20,6 +20,7 @@ export const en = {
     exampleData: "Example data",
     buildNote: "Fixfolio is still being built. You can keep your assets, repairs and reminders here today, and more features arrive in stages.",
   },
+  theme: { label: "Theme", light: "Light", dark: "Dark", system: "Same as device" },
   nav: {
     features: "Features",
     howItWorks: "How it works",

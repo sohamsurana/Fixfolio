@@ -14,6 +14,7 @@ export const enSettings = {
     changePassword: "Change password",
     notifications: "Notifications",
     notificationsBody: "Reminders and warranty alerts always appear in the app.",
+    themeBody: "Light, dark, or the same as your device. It applies to this browser only.",
     language: "Language",
     languageBody: "Fixfolio is in English for now. Hindi is planned.",
     plan: "Plan",

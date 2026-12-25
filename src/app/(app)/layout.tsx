@@ -4,6 +4,7 @@ import Link from "next/link";
 import { NotificationsLink, SideNav, TabBar } from "@/components/app/app-nav";
 import { AssetSearch } from "@/components/app/asset-search";
 import { Logo } from "@/components/logo";
+import { ThemePicker } from "@/components/settings/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/toaster";
 import { getMessages, plural } from "@/i18n";
@@ -23,7 +24,7 @@ function SignOut({ label, className }: { label: string; className?: string }) {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const viewer = await requireViewer();
-  const { common, app } = getMessages();
+  const { common, app, theme } = getMessages();
   const [count, technician] = await Promise.all([countUnread(), getTechnician()]);
   const isTechnician = technician !== null;
   const bell = { label: app.nav.notifications, unread: count > 0 ? plural(app.notifications.unread, count) : null };
@@ -42,7 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="mt-auto border-t pt-4">
           <p className="truncate px-3 text-sm font-medium" title={viewer.household.name}>{viewer.household.name}</p>
           <p className="truncate px-3 text-sm text-muted-foreground" title={viewer.email}>{viewer.email}</p>
-          <SignOut label={common.signOut} className="mt-2" />
+          <div className="mt-2 flex items-center justify-between gap-2"><SignOut label={common.signOut} /><ThemePicker t={theme} /></div>
         </div>
       </aside>
 
@@ -53,7 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
       </div>
-      <TabBar t={app.nav} isTechnician={isTechnician} />
+      <TabBar t={app.nav} theme={theme} isTechnician={isTechnician} />
       <Toaster />
     </div>
   );
