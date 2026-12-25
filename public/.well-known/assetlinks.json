@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.fixfolio.app",
+      "sha256_cert_fingerprints": ["A7:90:48:99:50:FE:B8:90:3C:35:EA:82:38:54:49:33:F7:E2:4A:C6:BF:E4:5A:49:E2:61:5C:55:ED:E6:FA:2E"]
+    }
+  }
+]

@@ -11,7 +11,14 @@ export default function ContactPage() {
     <>
       <PageIntro title={t.title}>{t.intro}</PageIntro>
       <div className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
-        <div className="max-w-xl"><ContactForm t={t} /></div>
+        <div className="max-w-xl">
+          <ContactForm t={t} />
+          <section aria-labelledby="maker" className="mt-12 border-t pt-6">
+            <h2 id="maker" className="text-sm text-muted-foreground">{t.maker.title}</h2>
+            <p className="mt-1 font-medium">{t.maker.name}</p>
+            <p className="text-sm text-muted-foreground">{t.maker.about}</p>
+          </section>
+        </div>
       </div>
     </>
   );

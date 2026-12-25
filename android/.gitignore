@@ -1,0 +1,9 @@
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+# The signing key must never be committed: this repository is public.
+keystore.properties
+*.jks
+*.keystore
