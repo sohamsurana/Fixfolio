@@ -42,7 +42,7 @@ where h.owner_id = '11111111-1111-4111-8111-111111111111';
 insert into public.warranties (household_id, asset_id, start_date, end_date)
 select a.household_id, a.id, a.purchase_date, current_date + v.ends
 from public.assets a join (values
-  ('Bedroom AC', 20), ('Kitchen fridge', -400), ('RO water purifier', 75), ('Washing machine', 430)
+  ('Bedroom AC', 25), ('Kitchen fridge', -400), ('RO water purifier', 75), ('Washing machine', 430)
 ) as v (name, ends) on v.name = a.name
 where a.created_by = '11111111-1111-4111-8111-111111111111';
 
@@ -59,6 +59,14 @@ where a.created_by = '11111111-1111-4111-8111-111111111111';
 insert into public.maintenance_reminders (household_id, asset_id, created_by, title, due_date, repeat_every, repeat_unit)
 select a.household_id, a.id, a.created_by, v.title, current_date + v.due, 6, 'month'
 from public.assets a join (values
-  ('RO water purifier', 'Change RO filters', -8), ('Bedroom AC', 'AC service', 45)
+  ('RO water purifier', 'Change RO filters', -5), ('Bedroom AC', 'AC service', 45)
 ) as v (name, title, due) on v.name = a.name
 where a.created_by = '11111111-1111-4111-8111-111111111111';
+
+-- As if they had been set two months ago, so that there are alerts to look at.
+update public.maintenance_reminders set created_at = now() - interval '60 days';
+update public.warranties set created_at = now() - interval '60 days';
+select private.create_due_notifications((now() at time zone 'Asia/Kolkata')::date);
+
+-- The email function as the local database reaches it.
+update private.job_settings set email_function_url = 'http://supabase_kong_fixfolio:8000/functions/v1/send-reminder-emails';

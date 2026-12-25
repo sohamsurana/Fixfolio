@@ -1,22 +1,26 @@
-import { BadgeIndianRupee, BellRing, FileText, Pencil, ShieldQuestionMark, Wrench } from "lucide-react";
+import { BadgeIndianRupee, BellRing, Download, FileText, Pencil, Plus, ShieldQuestionMark, Wrench } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AssetLedger } from "@/components/assets/asset-ledger";
 import { AssetPhoto } from "@/components/assets/asset-photo";
 import { AssetTabs } from "@/components/assets/asset-tabs";
-import { DeleteAssetButton, DeleteDocumentButton } from "@/components/assets/delete-buttons";
+import { DeleteAssetButton } from "@/components/assets/delete-buttons";
 import { DetailsList } from "@/components/assets/details-list";
 import { WarrantyBadge } from "@/components/assets/warranty-badge";
+import { DocumentList } from "@/components/records/document-list";
+import { ReminderList } from "@/components/records/reminder-list";
+import { ServiceList } from "@/components/records/service-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fill, getMessages, plural } from "@/i18n";
-import { getAsset, type AssetDetail } from "@/lib/assets/data";
-import { formatFileSize } from "@/lib/assets/files";
+import { COUNTED_RECORDS, getAsset, type AssetDetail } from "@/lib/assets/data";
 import { warrantyStatus, type WarrantyStatus } from "@/lib/assets/warranty";
+import { totalSpend } from "@/lib/dashboard/summary";
 import { monthsBetween, todayInIndia } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
+import { alertChoices } from "@/lib/reminders/schedule";
 
 const { app } = getMessages();
 const t = app.asset;
@@ -141,62 +145,49 @@ function Overview({ asset, today }: TabProps) {
   );
 }
 
-function ServiceHistory({ asset }: TabProps) {
-  if (asset.service_records.length === 0) return <EmptyState icon={Wrench} title={t.serviceEmptyTitle} body={t.serviceEmptyBody} />;
-  return <div className="max-w-3xl"><AssetLedger asset={asset} t={app} /></div>;
+function AddLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return <Button asChild variant="outline"><Link href={href}><Plus aria-hidden />{children}</Link></Button>;
 }
 
-function Documents({ asset }: TabProps) {
-  if (asset.documents.length === 0) {
-    return (
-      <EmptyState icon={FileText} title={t.documentsEmptyTitle} body={t.documentsEmptyBody}>
-        <EditLink id={asset.id}>{t.documentsAdd}</EditLink>
-      </EmptyState>
-    );
-  }
+function ServiceHistory({ asset }: TabProps) {
+  const add = <AddLink href={`/service-history/new?asset=${asset.id}`}>{app.service.add}</AddLink>;
+  if (asset.service_records.length === 0) return <EmptyState icon={Wrench} title={t.serviceEmptyTitle} body={t.serviceEmptyBody}>{add}</EmptyState>;
+  const spent = totalSpend(asset.service_records.filter((record) => COUNTED_RECORDS.includes(record.approval_status)));
   return (
-    <div className="max-w-2xl">
-      <ul className="divide-y border-y">
-        {asset.documents.map((document) => (
-          <li key={document.id} className="flex items-center gap-3 py-2.5">
-            <FileText className="size-5 shrink-0 text-slate-500" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium" title={document.file_name}>{document.file_name}</p>
-              <p className="text-sm tabular-nums text-muted-foreground">
-                {[app.documentKinds[document.kind as keyof typeof app.documentKinds], formatFileSize(document.size_bytes), formatDate(document.created_at)].join(" · ")}
-              </p>
-            </div>
-            <Button asChild variant="outline" size="sm">
-              <a href={`/documents/${document.id}/open`} target="_blank" rel="noreferrer" aria-label={fill(t.openFile, { file: document.file_name })}>{t.open}</a>
-            </Button>
-            <DeleteDocumentButton
-              id={document.id}
-              label={fill(t.deleteFile, { file: document.file_name })}
-              done={t.fileDeleted}
-              labels={{ title: t.deleteFileTitle, body: fill(t.deleteFileBody, { file: document.file_name }), confirm: t.deleteFileConfirm, working: t.deleting, cancel: app.common.cancel, failed: t.deleteFailed }}
-            />
-          </li>
-        ))}
-      </ul>
-      <div className="mt-5"><EditLink id={asset.id}>{app.form.addBill}</EditLink></div>
-      <p className="mt-4 text-sm text-muted-foreground">{t.documentsSoon}</p>
+    <div className="max-w-3xl">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="tabular-nums text-slate-600">{fill(app.service.spentOnAsset, { total: formatINR(spent) })}</p>
+        <div className="flex flex-wrap gap-1.5">
+          <Button asChild variant="ghost"><a href={`/service-history/export?asset=${asset.id}`} download><Download aria-hidden />{app.service.export}</a></Button>
+          {add}
+        </div>
+      </div>
+      <ServiceList records={asset.service_records.toReversed()} t={app} />
     </div>
   );
 }
 
+function Documents({ asset }: TabProps) {
+  const add = <AddLink href={`/documents/new?asset=${asset.id}`}>{app.documents.add}</AddLink>;
+  if (asset.documents.length === 0) return <EmptyState icon={FileText} title={t.documentsEmptyTitle} body={t.documentsEmptyBody}>{add}</EmptyState>;
+  return <div className="max-w-2xl space-y-5"><DocumentList documents={asset.documents} t={app} />{add}</div>;
+}
+
 function Warranty({ asset, today }: TabProps) {
-  const warranties = asset.warranties.filter((warranty) => warranty.start_date || warranty.end_date);
-  if (warranties.length === 0) {
+  const w = app.warrantyForm;
+  if (asset.warranties.length === 0) {
     return (
       <EmptyState icon={ShieldQuestionMark} title={t.warrantyEmptyTitle} body={t.warrantyEmptyBody}>
-        <EditLink id={asset.id} focus="warranty_start">{t.warrantyAdd}</EditLink>
+        <AddLink href={`/assets/${asset.id}/warranty/new`}>{w.add}</AddLink>
       </EmptyState>
     );
   }
   return (
-    <div className="max-w-2xl space-y-8">
-      {warranties.map((warranty) => {
+    <div className="max-w-2xl space-y-10">
+      {asset.warranties.map((warranty) => {
         const status = warrantyStatus([warranty], today);
+        const alerts = alertChoices.filter((days) => warranty.notify_days_before.includes(days)).map((days) => app.reminders.alertDays[days]);
+        const cards = asset.documents.filter((document) => document.warranty_id === warranty.id);
         return (
           <section key={warranty.id}>
             <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -206,38 +197,38 @@ function Warranty({ asset, today }: TabProps) {
             </div>
             <DetailsList
               rows={[
+                ...(warranty.provider ? [row(w.provider, warranty.provider)] : []),
                 row(t.warrantyStarts, warranty.start_date && formatDate(warranty.start_date)),
                 row(t.warrantyEnds, warranty.end_date && formatDate(warranty.end_date)),
-                ...(warranty.provider ? [row(app.form.sellerName, warranty.provider)] : []),
+                ...(warranty.coverage_notes ? [{ label: w.coverage, value: <span className="whitespace-pre-wrap font-normal">{warranty.coverage_notes}</span> }] : []),
+                ...(warranty.end_date ? [{ label: w.alertsLabel, value: alerts.map((alert, index) => (index > 0 ? alert[0].toLowerCase() + alert.slice(1) : alert)).join(", ") || w.alertsOff }] : []),
+                ...cards.map((card) => ({
+                  label: w.card,
+                  value: <a href={`/documents/${card.id}/open`} target="_blank" rel="noreferrer" className="text-brand hover:underline">{card.file_name}</a>,
+                })),
               ]}
             />
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <Button asChild variant="outline" size="sm"><Link href={`/assets/${asset.id}/warranty/${warranty.id}`}>{t.edit}</Link></Button>
+              {cards.length === 0 && (
+                <Button asChild variant="ghost" size="sm"><Link href={`/documents/new?asset=${asset.id}&kind=warranty_card&warranty=${warranty.id}`}><Plus aria-hidden />{w.addCard}</Link></Button>
+              )}
+            </div>
           </section>
         );
       })}
-      <div>
-        <EditLink id={asset.id} focus="warranty_start">{t.edit}</EditLink>
-        <p className="mt-4 text-sm text-muted-foreground">{t.warrantySoon}</p>
-      </div>
+      <AddLink href={`/assets/${asset.id}/warranty/new`}>{w.addAnother}</AddLink>
     </div>
   );
 }
 
 function Maintenance({ asset, today }: TabProps) {
   const reminders = asset.maintenance_reminders;
-  if (reminders.length === 0) return <EmptyState icon={BellRing} title={t.maintenanceEmptyTitle} body={t.maintenanceEmptyBody} />;
-  return (
-    <ul className="max-w-2xl divide-y border-y">
-      {reminders.map((reminder) => (
-        <li key={reminder.id} className="flex items-center justify-between gap-4 py-3">
-          <div className="min-w-0">
-            <p className="font-medium [overflow-wrap:anywhere]">{reminder.title}</p>
-            <p className="text-sm tabular-nums text-muted-foreground">{fill(t.due, { date: formatDate(reminder.due_date) })}</p>
-          </div>
-          {reminder.completed_at ? <Badge tone="success">{t.done}</Badge> : reminder.due_date < today && <Badge tone="danger">{t.overdue}</Badge>}
-        </li>
-      ))}
-    </ul>
-  );
+  const add = <AddLink href={`/reminders/new?asset=${asset.id}`}>{app.reminders.add}</AddLink>;
+  if (reminders.length === 0) return <EmptyState icon={BellRing} title={t.maintenanceEmptyTitle} body={t.maintenanceEmptyBody}>{add}</EmptyState>;
+  // What still needs doing comes first.
+  const ordered = [...reminders.filter((reminder) => !reminder.completed_at), ...reminders.filter((reminder) => reminder.completed_at).reverse()];
+  return <div className="max-w-2xl space-y-5"><ReminderList reminders={ordered} today={today} t={app} />{add}</div>;
 }
 
 function Resale({ asset, today }: TabProps) {

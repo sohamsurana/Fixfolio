@@ -18,7 +18,7 @@ export const en = {
     skipToContent: "Skip to content",
     comingSoon: "Coming soon",
     exampleData: "Example data",
-    buildNote: "Fixfolio is still being built. You can add your assets today, and more features arrive in stages.",
+    buildNote: "Fixfolio is still being built. You can keep your assets, repairs and reminders here today, and more features arrive in stages.",
   },
   nav: {
     features: "Features",

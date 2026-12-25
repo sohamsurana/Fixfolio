@@ -28,7 +28,7 @@ A server action in `src/app/(marketing)/contact/actions.ts`. It checks the field
 
 ## `GET /documents/[id]/open`
 
-Redirects to a private file through a link that works for one minute. If the file isn't in the signed-in person's household, it goes to `/assets`.
+Redirects to a private file through a link that works for one minute. If the file isn't in the signed-in person's household, it goes to `/documents`.
 
 ## Asset actions
 
@@ -39,9 +39,36 @@ Server actions in `src/app/(app)/assets/actions.ts`. Each one checks who is sign
 | `createAsset(input, files)` | Adds the asset with its warranty dates and bill. If any part fails, none of it is kept. |
 | `updateAsset(id, input, files)` | Saves the form. Deletes the old photo if it was replaced or removed. |
 | `deleteAsset(id)` | Deletes the asset, everything saved under it, and its files. |
-| `deleteDocument(id)` | Deletes one file and its record. |
 
 `input` is the form's text, checked by `src/lib/assets/validation.ts` in the browser and again on the server. Files go straight from the browser to private storage first, so large bills don't pass through the web server. `files` then carries only their paths, and the server asks storage for the real type and size.
+
+## Actions for records
+
+They follow the same pattern as the asset actions: check who is signed in, check the input again, then write under the access rules.
+
+| File in `src/app/(app)` | Actions |
+| --- | --- |
+| `service-history/actions.ts` | `saveServiceRecord(id, input, parts, extras)`, `deleteServiceRecord(id)` |
+| `documents/actions.ts` | `addDocument(input, path)`, `updateDocument(id, input)`, `deleteDocument(id)` |
+| `assets/warranty-actions.ts` | `saveWarranty(assetId, id, input, alerts)`, `deleteWarranty(id)` |
+| `reminders/actions.ts` | `saveReminder(id, input, alerts)`, `completeReminder(id)`, `restoreReminder(id, before)`, `deleteReminder(id)` |
+| `notifications/actions.ts` | `markRead(id?)`, `setEmailReminders(on)` |
+
+`id` is `null` when adding. `saveServiceRecord` calls the database function `save_service_record`, which saves the record, its parts, its receipt and the reminder it settles together or not at all. A repeating reminder counts its next date from the day the work was done.
+
+## `GET /service-history/export`
+
+Downloads the service records as a CSV file. It takes the same filters as the page (`asset`, `type`, `year`). Text that a spreadsheet would run as a formula is made harmless.
+
+## Reminder emails: `send-reminder-emails`
+
+A Supabase Edge Function in `supabase/functions`. The daily job in the database calls it with a secret that only the database knows, so calls from anyone else are refused. Its settings are in the [README](../README.md#reminder-emails).
+
+1. It asks the database for the day's alerts. The database marks them as sent at the same moment, so two runs can't send the same one twice.
+2. It sends each person one email through Brevo that covers all their alerts.
+3. It reports back. Alerts that could not be sent are put back for the next run, for up to two days.
+
+Only people with a confirmed address and "Email me too" switched on get emails, and only about alerts they haven't read in the app.
 
 ## Profile action
 

@@ -1,6 +1,12 @@
+import { enRecords } from "./en-records";
+
 /** Text for the signed-in app. Kept apart from the public pages so each stays easy to translate. */
 export const enApp = {
-  nav: { label: "Main", dashboard: "Dashboard", assets: "Assets", add: "Add asset", addShort: "Add", profile: "Profile" },
+  ...enRecords,
+  nav: {
+    label: "Main", dashboard: "Dashboard", assets: "Assets", add: "Add asset", addShort: "Add", profile: "Profile",
+    service: "Service history", reminders: "Reminders", documents: "Documents", notifications: "Notifications", more: "More", closeMore: "Close",
+  },
   common: {
     save: "Save changes",
     saving: "Saving",
@@ -14,7 +20,7 @@ export const enApp = {
   },
   units: { day: ["1 day", "{count} days"], month: ["1 month", "{count} months"], year: ["1 year", "{count} years"], asset: ["1 asset", "{count} assets"] },
   notFound: {
-    title: "We can't find that asset",
+    title: "We can't find that",
     body: "It may have been deleted, or it belongs to a different account.",
     action: "See all assets",
   },
@@ -200,15 +206,9 @@ export const enApp = {
     priceUnknown: "Price not added",
     noCosts: "Add the purchase date and price to start its record.",
     serviceEmptyTitle: "No service recorded",
-    serviceEmptyBody: "Soon you'll be able to record each repair here with its parts, charges and technician.",
-    ownEntry: "Added by you",
-    verifiedEntry: "Confirmed by technician",
-    pendingEntry: "Waiting for your approval",
-    rejectedEntry: "Declined",
-    documentsEmptyTitle: "No bill saved",
-    documentsEmptyBody: "Add the bill or invoice and it stays with this asset, even after the print fades.",
-    documentsAdd: "Add a bill",
-    documentsSoon: "Warranty cards, manuals and other papers are coming soon.",
+    serviceEmptyBody: "Note each repair with its parts, charges and technician, and this asset keeps its own running total.",
+    documentsEmptyTitle: "No documents saved",
+    documentsEmptyBody: "Add the bill, warranty card or manual, and it stays with this asset even after the print fades.",
     open: "Open",
     openFile: "Open {file}",
     deleteFile: "Delete {file}",
@@ -221,13 +221,8 @@ export const enApp = {
     warrantyTypes: { manufacturer: "Warranty", seller: "Seller warranty", extended: "Extended warranty" },
     warrantyEmptyTitle: "No warranty date saved",
     warrantyEmptyBody: "Check the warranty card or the bill for the end date. Fixfolio won't guess it.",
-    warrantyAdd: "Add warranty dates",
-    warrantySoon: "Extended warranties, warranty cards and email reminders are coming soon.",
     maintenanceEmptyTitle: "No reminders set",
-    maintenanceEmptyBody: "Soon you'll be able to set your own reminders here, such as an AC service every six months.",
-    due: "Due {date}",
-    done: "Done",
-    overdue: "Overdue",
+    maintenanceEmptyBody: "Set one for anything that needs regular care, such as a service every six months.",
     resaleIntro: "What a buyer usually asks about",
     resaleSet: "Set condition and price",
     passportTitle: "Resale passport",
@@ -266,7 +261,7 @@ export const enApp = {
       today: "Today",
       inDays: "In {days}",
       empty: "Nothing in the next 90 days.",
-      emptyHint: "Warranties show up here before they end. Add an end date to an asset and Fixfolio keeps count.",
+      emptyHint: "Warranties about to end and reminders you set show up here.",
     },
     activity: {
       title: "Recent activity",
@@ -274,7 +269,7 @@ export const enApp = {
       removedAsset: "An asset you deleted",
       labels: {
         assets: { created: "Asset added", updated: "Details updated", deleted: "Asset deleted" },
-        documents: { created: "Bill saved", updated: "Document updated" },
+        documents: { created: "Document saved", updated: "Document updated" },
         warranties: { created: "Warranty dates added", updated: "Warranty dates updated" },
         service_records: { created: "Service record added", updated: "Service record updated" },
       },
@@ -285,7 +280,7 @@ export const enApp = {
       monthlyNote: "Last 12 months: {total}",
       types: "Service spending by type",
       typesNote: "All time",
-      empty: "This chart fills in from your service records. Adding those is coming soon.",
+      empty: "This chart fills in once you add a service record with its cost.",
       emptyYear: "No service spending in the last 12 months.",
       table: "Show as a table",
       month: "Month",

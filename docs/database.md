@@ -10,6 +10,7 @@ The migrations in `supabase/migrations` are the source of truth. `tests/db/acces
 - Almost everything belongs to a household: `assets`, and through them `documents`, `warranties`, `maintenance_reminders`, `service_records` and `service_parts`.
 - `technicians`, `technician_services` and `access_permissions` are for phase 5. `resale_passports`, `subscriptions` and `payments` are for phase 6.
 - `asset_categories` is a fixed list that anyone can read.
+- `notifications` holds the alerts that the daily job creates. `private.job_settings` and `private.job_runs` belong to that job, and the API can't reach them.
 - `audit_logs` records changes. Triggers write it, and nobody can edit it through the API.
 
 ## Who can do what
@@ -27,6 +28,14 @@ The migrations in `supabase/migrations` are the source of truth. `tests/db/acces
 | Contact messages | Send only | Send only |
 
 Nobody sees another household's rows.
+
+## The daily job
+
+Supabase Cron runs `private.run_daily_reminders()` at 02:30 UTC, which is 8:00 in the morning in India.
+
+- It adds a notification for each reminder or warranty that has reached one of its alert days (`notify_days_before`). A key for each person, entry, date and alert day stops duplicates.
+- If runs were missed, it adds only the nearest alert from the past seven days. Alert days before the entry was created are skipped.
+- It then calls the [email function](api.md#reminder-emails-send-reminder-emails), if `private.job_settings.email_function_url` is set.
 
 ## Rules to keep when adding to it
 

@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cleanFileName, isOwnFilePath, type Bucket } from "@/lib/assets/files";
+import { findDocument, findUpload, removeFiles } from "@/lib/assets/storage";
 import { assetFields, checkAsset, isUuid, type AssetInput, type AssetProblems, type WarrantyDates } from "@/lib/assets/validation";
 import { requireViewer } from "@/lib/auth/viewer";
 import { todayInIndia } from "@/lib/dates";
+import { readFields } from "@/lib/forms/checks";
 import { createClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -17,60 +18,26 @@ export type AssetFiles = {
 };
 export type SaveResult = { ok: true; id: string } | { ok: false; problems?: AssetProblems };
 
-/** Arguments come from the browser, so nothing about their shape can be assumed. */
-function readInput(raw: unknown): AssetInput {
-  const source = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
-  return Object.fromEntries(
-    assetFields.map((field) => [field, typeof source[field] === "string" ? source[field] : ""]),
-  ) as AssetInput;
-}
-
-/** Asks storage what was really uploaded, instead of trusting the browser's description of it. */
-async function findUpload(supabase: Supabase, bucket: Bucket, householdId: string, path: unknown) {
-  if (!isOwnFilePath(bucket, householdId, path)) return null;
-  const { data, error } = await supabase.storage.from(bucket).info(path);
-  if (error || !data?.size || !data.contentType) return null;
-  return { path, size: data.size, type: data.contentType };
-}
-
 async function checkFiles(supabase: Supabase, householdId: string, raw: unknown) {
-  const files = (typeof raw === "object" && raw !== null ? raw : {}) as { photo?: unknown; bill?: { path?: unknown; name?: unknown } };
+  const files = (typeof raw === "object" && raw !== null ? raw : {}) as { photo?: unknown; bill?: unknown };
   const wantsPhoto = files.photo !== undefined && files.photo !== null;
   const [photo, bill] = await Promise.all([
     wantsPhoto ? findUpload(supabase, "asset-images", householdId, files.photo) : null,
-    files.bill ? findUpload(supabase, "documents", householdId, files.bill.path) : null,
+    files.bill ? findDocument(supabase, householdId, files.bill) : null,
   ]);
   if ((wantsPhoto && !photo) || (files.bill && !bill)) return null;
-  return {
-    photo: files.photo === undefined ? undefined : photo?.path ?? null,
-    bill: bill && { ...bill, name: cleanFileName(typeof files.bill?.name === "string" ? files.bill.name : "") },
-  };
+  return { photo: files.photo === undefined ? undefined : photo?.path ?? null, bill };
 }
 
-type Bill = NonNullable<NonNullable<Awaited<ReturnType<typeof checkFiles>>>["bill"]>;
+type Bill = NonNullable<Awaited<ReturnType<typeof findDocument>>>;
 
 function saveBill(supabase: Supabase, householdId: string, assetId: string, bill: Bill) {
-  return supabase.from("documents").insert({
-    household_id: householdId,
-    asset_id: assetId,
-    kind: "invoice",
-    file_name: bill.name,
-    storage_path: bill.path,
-    mime_type: bill.type,
-    size_bytes: bill.size,
-  });
-}
-
-/** Files left behind cost space but expose nothing, so a failure here is logged and not shown. */
-async function removeFiles(supabase: Supabase, bucket: Bucket, paths: string[]) {
-  if (paths.length === 0) return;
-  const { error } = await supabase.storage.from(bucket).remove(paths);
-  if (error) console.error(`Files could not be removed from ${bucket}`, error.message);
+  return supabase.from("documents").insert({ household_id: householdId, asset_id: assetId, kind: "invoice", ...bill });
 }
 
 export async function createAsset(rawInput: AssetInput, rawFiles: AssetFiles): Promise<SaveResult> {
   const { household } = await requireViewer();
-  const checked = checkAsset(readInput(rawInput), todayInIndia());
+  const checked = checkAsset(readFields(rawInput, assetFields), todayInIndia());
   if (!checked.ok) return checked;
   const supabase = await createClient();
   const files = await checkFiles(supabase, household.id, rawFiles);
@@ -128,7 +95,7 @@ async function saveWarranty(supabase: Supabase, householdId: string, assetId: st
 export async function updateAsset(id: string, rawInput: AssetInput, rawFiles: AssetFiles): Promise<SaveResult> {
   const { household } = await requireViewer();
   if (!isUuid(id)) return { ok: false };
-  const checked = checkAsset(readInput(rawInput), todayInIndia());
+  const checked = checkAsset(readFields(rawInput, assetFields), todayInIndia());
   if (!checked.ok) return checked;
   const supabase = await createClient();
   const [files, before] = await Promise.all([
@@ -174,17 +141,5 @@ export async function deleteAsset(id: string): Promise<{ ok: boolean }> {
     removeFiles(supabase, "asset-images", data.flatMap((row) => row.image_path ?? [])),
     removeFiles(supabase, "documents", documents.data.map((document) => document.storage_path)),
   ]);
-  return { ok: true };
-}
-
-export async function deleteDocument(id: string): Promise<{ ok: boolean }> {
-  const { household } = await requireViewer();
-  if (!isUuid(id)) return { ok: false };
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("documents").delete().eq("id", id).eq("household_id", household.id).select("storage_path");
-  if (error || data.length === 0) return { ok: false };
-  await removeFiles(supabase, "documents", data.map((row) => row.storage_path));
-  revalidatePath("/", "layout");
   return { ok: true };
 }

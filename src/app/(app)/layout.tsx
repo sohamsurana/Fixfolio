@@ -1,12 +1,13 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SideNav, TabBar } from "@/components/app/app-nav";
+import { NotificationsLink, SideNav, TabBar } from "@/components/app/app-nav";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/toaster";
-import { getMessages } from "@/i18n";
+import { getMessages, plural } from "@/i18n";
 import { requireViewer } from "@/lib/auth/viewer";
+import { countUnread } from "@/lib/notifications/data";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -21,10 +22,15 @@ function SignOut({ label, className }: { label: string; className?: string }) {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const viewer = await requireViewer();
   const { common, app } = getMessages();
+  const count = await countUnread();
+  const bell = { label: app.nav.notifications, unread: count > 0 ? plural(app.notifications.unread, count) : null };
   return (
     <div className="flex-1 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-card p-4 lg:flex">
-        <Logo href="/dashboard" className="px-2 py-1" />
+        <div className="flex items-center justify-between">
+          <Logo href="/dashboard" className="px-2 py-1" />
+          <NotificationsLink {...bell} />
+        </div>
         <Button asChild className="mt-6">
           <Link href="/assets/new"><Plus aria-hidden />{app.nav.add}</Link>
         </Button>
@@ -39,7 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex min-w-0 flex-col">
         <header className="flex h-14 items-center justify-between border-b bg-card px-4 sm:px-6 lg:hidden">
           <Logo href="/dashboard" />
-          <SignOut label={common.signOut} className="-mr-3" />
+          <div className="-mr-3 flex items-center"><NotificationsLink {...bell} /><SignOut label={common.signOut} /></div>
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
       </div>

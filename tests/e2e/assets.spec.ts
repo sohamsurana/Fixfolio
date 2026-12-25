@@ -116,7 +116,7 @@ test("add, view, edit and delete an asset with its photo and bill", async ({ pag
   await expect(page.getByText("Nothing added yet")).toBeVisible();
   expect(await stored("documents")).toBe(0);
   await page.goto(`/assets/${id}`);
-  await expect(page.getByRole("heading", { name: "We can't find that asset" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "We can't find that" })).toBeVisible();
 });
 
 test("a failed upload saves nothing and keeps what was typed", async ({ page }) => {
@@ -208,8 +208,8 @@ test("one household cannot open another's asset or bill", async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard$/);
   for (const address of [`/assets/${asset.data!.id}`, `/assets/${asset.data!.id}/edit`, "/assets/not-an-id"]) {
     await page.goto(address);
-    await expect(page.getByRole("heading", { name: "We can't find that asset" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "We can't find that" })).toBeVisible();
   }
   await page.goto(`/documents/${document.data!.id}/open`);
-  await expect(page).toHaveURL(/\/assets$/);
+  await expect(page).toHaveURL(/\/documents$/);
 });

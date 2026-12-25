@@ -66,6 +66,8 @@
 
   --animate-sheet-in: sheet-in 300ms var(--ease-drawer);
   --animate-sheet-out: sheet-out 200ms var(--ease-drawer);
+  --animate-rise-in: rise-in 300ms var(--ease-drawer);
+  --animate-rise-out: rise-out 200ms var(--ease-drawer);
   --animate-fade-in: fade-in 200ms ease;
   --animate-fade-out: fade-out 150ms ease;
   --animate-dialog-in: dialog-in 200ms var(--ease-out);
@@ -75,6 +77,12 @@
   }
   @keyframes sheet-out {
     to { transform: translateX(100%); }
+  }
+  @keyframes rise-in {
+    from { transform: translateY(100%); }
+  }
+  @keyframes rise-out {
+    to { transform: translateY(100%); }
   }
   @keyframes fade-in {
     from { opacity: 0; }

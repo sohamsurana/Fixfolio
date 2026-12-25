@@ -1,6 +1,8 @@
 import "server-only";
 import { requireViewer } from "@/lib/auth/viewer";
 import { todayInIndia } from "@/lib/dates";
+import { REMINDER_COLUMNS } from "@/lib/reminders/data";
+import { SERVICE_COLUMNS } from "@/lib/service/data";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "./validation";
@@ -73,12 +75,13 @@ export async function getAsset(id: string) {
   const { data, error } = await supabase
     .from("assets")
     .select(`*, category:asset_categories!inner(id, slug, name),
-      warranties(id, warranty_type, provider, start_date, end_date, created_at),
-      documents(id, kind, file_name, size_bytes, created_at),
-      service_records(id, service_date, service_type, provider_name, description, total_amount, source, approval_status),
-      maintenance_reminders(id, title, due_date, completed_at, kind)`)
+      warranties(id, warranty_type, provider, start_date, end_date, coverage_notes, notify_days_before, created_at),
+      documents(id, kind, file_name, size_bytes, created_at, warranty_id),
+      service_records(${SERVICE_COLUMNS}),
+      maintenance_reminders(${REMINDER_COLUMNS})`)
     .eq("id", id)
     .eq("household_id", household.id)
+    .eq("maintenance_reminders.kind", "maintenance")
     .order("created_at", { referencedTable: "warranties" })
     .order("created_at", { referencedTable: "documents", ascending: false })
     .order("service_date", { referencedTable: "service_records" })
@@ -95,6 +98,17 @@ export async function getAsset(id: string) {
 }
 
 export type AssetDetail = NonNullable<Awaited<ReturnType<typeof getAsset>>>;
+
+/** Just enough to choose an asset from a list. */
+export async function listAssetNames() {
+  const { household } = await requireViewer();
+  const supabase = await createClient();
+  return fetchAll((from, to) =>
+    supabase.from("assets").select("id, name").eq("household_id", household.id).order("name").order("id").range(from, to),
+  );
+}
+
+export type AssetName = Awaited<ReturnType<typeof listAssetNames>>[number];
 
 export async function listCategories() {
   const supabase = await createClient();
