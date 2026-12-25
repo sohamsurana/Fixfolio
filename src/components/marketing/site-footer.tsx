@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { ThemePicker } from "@/components/settings/theme-picker";
 import { getMessages } from "@/i18n";
 
 export function SiteFooter() {
-  const { nav, common, tagline, footer } = getMessages();
+  const { nav, common, tagline, footer, theme } = getMessages();
   const groups = [
     { title: nav.product, links: [["/features", nav.features], ["/how-it-works", nav.howItWorks], ["/pricing", nav.pricing]] },
     { title: nav.company, links: [["/about", nav.about], ["/contact", nav.contact], ["/login", common.login]] },
@@ -15,6 +16,7 @@ export function SiteFooter() {
         <div>
           <Logo />
           <p className="mt-3 max-w-xs text-sm text-muted-foreground">{tagline}</p>
+          <ThemePicker t={theme} className="mt-6" />
           <p className="mt-6 text-sm text-muted-foreground">© 2026 {footer.rights}</p>
         </div>
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">

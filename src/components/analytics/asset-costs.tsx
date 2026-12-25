@@ -8,7 +8,7 @@ const SHOWN = 8;
 /** One bar for each asset: what it cost to buy, then what it has cost to look after. */
 export function AssetCosts({ assets, t }: { assets: AssetCost[]; t: Messages["app"]["analytics"] }) {
   const max = Math.max(...assets.map((asset) => asset.total));
-  const parts = [{ key: "purchase", label: t.bought, color: "bg-brand" }, { key: "service", label: t.serviced, color: "bg-teal-600" }] as const;
+  const parts = [{ key: "purchase", label: t.bought, color: "bg-chart-1" }, { key: "service", label: t.serviced, color: "bg-chart-2" }] as const;
   return (
     <>
       <ul className="mb-4 flex gap-5 text-sm text-slate-600">

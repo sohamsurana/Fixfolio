@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/app/page-header";
 import { BusinessForm } from "@/components/provider/business-form";
+import { ThemePicker } from "@/components/settings/theme-picker";
 import { getMessages } from "@/i18n";
 import { listCategories } from "@/lib/assets/data";
 import { safeNextPath } from "@/lib/auth/routes";
 import { getTechnician } from "@/lib/provider/data";
 
-const { app } = getMessages();
+const { app, theme } = getMessages();
 const t = app.provider.profile;
 export const metadata: Metadata = { title: t.title };
 
@@ -32,6 +33,7 @@ export default async function BusinessPage({ searchParams }: PageProps<"/provide
         }}
         initialCategories={technician?.technician_services.map((service) => service.category_id) ?? []}
       />
+      <ThemePicker t={theme} showLabel className="mt-10 max-w-xl border-t pt-6" />
     </>
   );
 }

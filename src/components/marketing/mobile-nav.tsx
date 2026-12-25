@@ -24,10 +24,10 @@ export function MobileNav({
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 right-0 z-50 flex w-[min(20rem,85vw)] flex-col overflow-y-auto overscroll-contain bg-card px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2.5 shadow-xl data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
+          className="fixed inset-y-0 right-0 z-50 flex w-[min(20rem,85vw)] flex-col overflow-y-auto overscroll-contain bg-popover px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2.5 shadow-xl data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
         >
           <div className="flex items-center justify-between">
             <Dialog.Title className="text-sm font-medium text-muted-foreground">{labels.menu}</Dialog.Title>

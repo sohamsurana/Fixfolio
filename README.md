@@ -26,6 +26,7 @@ Fixfolio is built in seven phases. **Phases 1 to 5** are done, and so is phase 6
 - Technicians: invite one to a single asset with a private link, for as long as you choose, and approve or decline each record they send. They have their own area at `/provider`
 - Resale passports: a read-only copy of one asset's history for a buyer, with a link that expires and can be stopped. You see exactly what is shared before you agree
 - A plan page with what you're using and the planned prices
+- Dark mode: light, dark or the same as the device. The switch is in the side menu, in the "More" menu on a phone, and at the foot of the public pages
 
 **Payments are left out for now.** Nobody can pay, so nothing is locked and the planned limits aren't enforced. The database already has tables for subscriptions and payments that only the server can write. `src/config/plans.ts` holds the planned prices, and `src/config/features.ts` the switches for the public pages.
 
@@ -161,6 +162,8 @@ These variables are built into the site, so redeploy after changing one. Vercel'
 | `supabase` | Migrations, the function that sends reminder emails, email templates, local settings and demo data |
 | `docs` | [Database and access rules](docs/database.md), [server routes](docs/api.md) |
 
+**Colours.** `src/app/globals.css` holds every colour twice, for light and for dark, so use its names (`bg-card`, `text-muted-foreground`) and not a fixed colour. The slate scale is turned around in dark mode, so `text-slate-600` works in both. Large navy areas use `bg-band`, because `bg-primary` is pale in dark mode.
+
 ## Known limits
 
 - The privacy policy and terms are drafts. Have a lawyer review them before launch.
@@ -174,6 +177,7 @@ These variables are built into the site, so redeploy after changing one. Vercel'
 - Alerts go out once a day. If a run is missed, the next one catches up on the past week.
 - Warranty and reminder dates follow Indian time.
 - The interface is in English only.
+- The light or dark choice is kept in the browser, not on the account, so each device has its own. Emails are always light.
 - Date boxes follow the language set in the browser, so some show MM/DD/YYYY while typing. Saved dates always appear as DD/MM/YYYY.
 - The free plan's limits (10 assets, 100 MB) are shown on the pricing and plan pages but not enforced.
 - A resale passport has no photo, and a buyer can't open the bill. It shows what the owner entered: Fixfolio doesn't check the item or who owns it.

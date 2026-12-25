@@ -122,16 +122,16 @@ export default function HomePage() {
       <Section className="border-y bg-card">
         <SectionTitle>{t.scan.title}</SectionTitle>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate-600">{t.scan.body}</p>
-        <div className="mt-10 grid items-center gap-8 rounded-xl bg-primary p-5 sm:p-10 md:grid-cols-[1fr_1.4fr] lg:gap-14">
-          <div className="mx-auto w-full max-w-72 -rotate-2 bg-[#fffef8] px-5 py-6 text-sm tabular-nums text-slate-800 shadow-[0_16px_32px_-12px_rgb(0_0_0/0.5)]">
+        <div className="mt-10 grid items-center gap-8 rounded-xl bg-band p-5 sm:p-10 md:grid-cols-[1fr_1.4fr] lg:gap-14">
+          <div className="mx-auto w-full max-w-72 -rotate-2 bg-paper px-5 py-6 text-sm tabular-nums text-paper-ink shadow-[0_16px_32px_-12px_rgb(0_0_0/0.5)]">
             <p className="text-center font-semibold">{t.scan.billShop}</p>
-            <p className="mt-0.5 text-center text-slate-600">{t.scan.billTitle}</p>
-            <div className="mt-4 flex justify-between gap-3 border-y border-dashed border-slate-400 py-2 text-xs">
+            <p className="mt-0.5 text-center text-paper-soft">{t.scan.billTitle}</p>
+            <div className="mt-4 flex justify-between gap-3 border-y border-dashed border-paper-line py-2 text-xs">
               <span>{t.scan.billNumber}</span><span>{t.scan.billDate}</span>
             </div>
             <dl className="mt-3 space-y-1.5">
               {t.scan.billLines.map((line) => (
-                <div key={line.label} className="flex justify-between gap-3 last:border-t last:border-dashed last:border-slate-400 last:pt-2 last:font-semibold">
+                <div key={line.label} className="flex justify-between gap-3 last:border-t last:border-dashed last:border-paper-line last:pt-2 last:font-semibold">
                   <dt>{line.label}</dt><dd>{line.value}</dd>
                 </div>
               ))}
@@ -191,7 +191,7 @@ export default function HomePage() {
         </div>
       </Section>
 
-      <section className="bg-primary text-primary-foreground">
+      <section className="bg-band text-band-foreground">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl">{t.final.title}</h2>

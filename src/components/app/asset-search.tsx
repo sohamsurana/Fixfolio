@@ -102,9 +102,9 @@ export function AssetSearch({ t, warranty, shortcut = false, className }: {
         )}
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/40" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
         {/* No motion: it is opened many times a day, mostly from the keyboard. */}
-        <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 top-0 z-50 flex max-h-dvh flex-col overflow-hidden bg-card shadow-xl outline-none sm:inset-x-auto sm:left-1/2 sm:top-[12vh] sm:max-h-[70vh] sm:w-[min(36rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:rounded-xl">
+        <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 top-0 z-50 flex max-h-dvh flex-col overflow-hidden bg-popover shadow-xl outline-none sm:inset-x-auto sm:left-1/2 sm:top-[12vh] sm:max-h-[70vh] sm:w-[min(36rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:rounded-xl">
           <Dialog.Title className="sr-only">{t.label}</Dialog.Title>
           <div className="flex items-center border-b pl-4 pr-1.5">
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />

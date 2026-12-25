@@ -42,7 +42,7 @@ export function MonthChart({ months, labels }: { months: Month[]; labels: { titl
                 className="flex items-end justify-center rounded-sm"
               >
                 <span
-                  className="w-[60%] max-w-6 rounded-t-[4px] bg-brand transition-opacity"
+                  className="w-[60%] max-w-6 rounded-t-[4px] bg-chart-1 transition-opacity"
                   style={{ height: `${(month.amount / top) * 100}%`, opacity: active === null || active === index ? 1 : 0.4 }}
                 />
               </button>
@@ -50,7 +50,7 @@ export function MonthChart({ months, labels }: { months: Month[]; labels: { titl
           </div>
           {shown && active !== null && (
             <div
-              className="pointer-events-none absolute -top-2 z-10 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg"
+              className="pointer-events-none absolute -top-2 z-10 whitespace-nowrap rounded-md bg-foreground px-2.5 py-1.5 text-xs text-card shadow-lg"
               style={active < 6 ? { left: `${((active + 1) / 12) * 100}%` } : { right: `${((12 - active) / 12) * 100}%` }}
             >
               {shown.long}<span className="ml-2 font-semibold tabular-nums">{formatINR(shown.amount)}</span>
