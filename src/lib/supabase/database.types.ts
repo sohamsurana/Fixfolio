@@ -1,0 +1,530 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "access_permissions": {
+                  Row: {
+                    "accepted_at": string | null,"asset_id": string,"can_view_history": boolean,"created_at": string,"expires_at": string,"granted_by": string | null,"household_id": string,"id": string,"invited_email": string | null,"revoked_at": string | null,"technician_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"asset_id": string,"can_view_history"?: boolean,"created_at"?: string,"expires_at": string,"granted_by"?: string | null,"household_id": string,"id"?: string,"invited_email"?: string | null,"revoked_at"?: string | null,"technician_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"asset_id"?: string,"can_view_history"?: boolean,"created_at"?: string,"expires_at"?: string,"granted_by"?: string | null,"household_id"?: string,"id"?: string,"invited_email"?: string | null,"revoked_at"?: string | null,"technician_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "access_permissions_asset_id_household_id_fkey"
+      columns: ["asset_id","household_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","household_id"]
+    },{
+      foreignKeyName: "access_permissions_technician_id_fkey"
+      columns: ["technician_id"]
+isOneToOne: false
+      referencedRelation: "technicians"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"asset_categories": {
+                  Row: {
+                    "created_at": string,"icon": string,"id": string,"name": string,"slug": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"icon": string,"id"?: string,"name": string,"slug": string,"sort_order": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"icon"?: string,"id"?: string,"name"?: string,"slug"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"assets": {
+                  Row: {
+                    "brand": string,"category_id": string,"condition": string | null,"created_at": string,"created_by": string | null,"expected_resale_price": number | null,"household_id": string,"id": string,"image_path": string | null,"model_number": string | null,"name": string,"notes": string | null,"purchase_date": string | null,"purchase_location": string | null,"purchase_price": number | null,"seller_name": string | null,"serial_number": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brand": string,"category_id": string,"condition"?: string | null,"created_at"?: string,"created_by"?: string | null,"expected_resale_price"?: number | null,"household_id": string,"id"?: string,"image_path"?: string | null,"model_number"?: string | null,"name": string,"notes"?: string | null,"purchase_date"?: string | null,"purchase_location"?: string | null,"purchase_price"?: number | null,"seller_name"?: string | null,"serial_number"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "brand"?: string,"category_id"?: string,"condition"?: string | null,"created_at"?: string,"created_by"?: string | null,"expected_resale_price"?: number | null,"household_id"?: string,"id"?: string,"image_path"?: string | null,"model_number"?: string | null,"name"?: string,"notes"?: string | null,"purchase_date"?: string | null,"purchase_location"?: string | null,"purchase_price"?: number | null,"seller_name"?: string | null,"serial_number"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assets_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "asset_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assets_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_logs": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"created_at": string,"entity_id": string,"entity_type": string,"household_id": string | null,"id": string,"metadata": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"entity_id": string,"entity_type": string,"household_id"?: string | null,"id"?: string,"metadata"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"entity_id"?: string,"entity_type"?: string,"household_id"?: string | null,"id"?: string,"metadata"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "audit_logs_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"contact_messages": {
+                  Row: {
+                    "created_at": string,"email": string,"id": string,"message": string,"name": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"id"?: string,"message": string,"name": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"id"?: string,"message"?: string,"name"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"documents": {
+                  Row: {
+                    "asset_id": string | null,"created_at": string,"file_name": string,"household_id": string,"id": string,"kind": string,"mime_type": string,"service_record_id": string | null,"size_bytes": number,"storage_path": string,"updated_at": string,"uploaded_by": string | null,"warranty_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id"?: string | null,"created_at"?: string,"file_name": string,"household_id": string,"id"?: string,"kind": string,"mime_type": string,"service_record_id"?: string | null,"size_bytes": number,"storage_path": string,"updated_at"?: string,"uploaded_by"?: string | null,"warranty_id"?: string | null
+                  }
+                  Update: {
+                    "asset_id"?: string | null,"created_at"?: string,"file_name"?: string,"household_id"?: string,"id"?: string,"kind"?: string,"mime_type"?: string,"service_record_id"?: string | null,"size_bytes"?: number,"storage_path"?: string,"updated_at"?: string,"uploaded_by"?: string | null,"warranty_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "documents_asset_id_household_id_fkey"
+      columns: ["asset_id","household_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","household_id"]
+    },{
+      foreignKeyName: "documents_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_service_record_id_household_id_fkey"
+      columns: ["service_record_id","household_id"]
+isOneToOne: false
+      referencedRelation: "service_records"
+      referencedColumns: ["id","household_id"]
+    },{
+      foreignKeyName: "documents_warranty_id_household_id_fkey"
+      columns: ["warranty_id","household_id"]
+isOneToOne: false
+      referencedRelation: "warranties"
+      referencedColumns: ["id","household_id"]
+    }
+                  ]
+                },"household_members": {
+                  Row: {
+                    "created_at": string,"household_id": string,"id": string,"role": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"household_id": string,"id"?: string,"role"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"household_id"?: string,"id"?: string,"role"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "household_members_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"households": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"owner_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"owner_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"maintenance_reminders": {
+                  Row: {
+                    "asset_id": string,"completed_at": string | null,"created_at": string,"created_by": string | null,"due_date": string,"estimated_cost": number | null,"household_id": string,"id": string,"kind": string,"notify_days_before": (number)[],"repeat_every": number | null,"repeat_unit": string | null,"title": string,"updated_at": string,"warranty_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_date": string,"estimated_cost"?: number | null,"household_id": string,"id"?: string,"kind"?: string,"notify_days_before"?: (number)[],"repeat_every"?: number | null,"repeat_unit"?: string | null,"title": string,"updated_at"?: string,"warranty_id"?: string | null
+                  }
+                  Update: {
+                    "asset_id"?: string,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_date"?: string,"estimated_cost"?: number | null,"household_id"?: string,"id"?: string,"kind"?: string,"notify_days_before"?: (number)[],"repeat_every"?: number | null,"repeat_unit"?: string | null,"title"?: string,"updated_at"?: string,"warranty_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maintenance_reminders_asset_id_household_id_fkey"
+      columns: ["asset_id","household_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","household_id"]
+    },{
+      foreignKeyName: "maintenance_reminders_warranty_id_household_id_fkey"
+      columns: ["warranty_id","household_id"]
+isOneToOne: false
+      referencedRelation: "warranties"
+      referencedColumns: ["id","household_id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "body": string | null,"created_at": string,"dedupe_key": string | null,"emailed_at": string | null,"id": string,"kind": string,"link": string | null,"read_at": string | null,"reminder_id": string | null,"title": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"emailed_at"?: string | null,"id"?: string,"kind": string,"link"?: string | null,"read_at"?: string | null,"reminder_id"?: string | null,"title": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"emailed_at"?: string | null,"id"?: string,"kind"?: string,"link"?: string | null,"read_at"?: string | null,"reminder_id"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "maintenance_reminders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_paise": number,"created_at": string,"currency": string,"failure_reason": string | null,"id": string,"paid_at": string | null,"provider": string,"provider_order_id": string | null,"provider_payment_id": string | null,"status": string,"subscription_id": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"created_at"?: string,"currency"?: string,"failure_reason"?: string | null,"id"?: string,"paid_at"?: string | null,"provider"?: string,"provider_order_id"?: string | null,"provider_payment_id"?: string | null,"status": string,"subscription_id"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "amount_paise"?: number,"created_at"?: string,"currency"?: string,"failure_reason"?: string | null,"id"?: string,"paid_at"?: string | null,"provider"?: string,"provider_order_id"?: string | null,"provider_payment_id"?: string | null,"status"?: string,"subscription_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_subscription_id_fkey"
+      columns: ["subscription_id"]
+isOneToOne: false
+      referencedRelation: "subscriptions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "city": string | null,"created_at": string,"email_notifications": boolean,"full_name": string | null,"id": string,"locale": string,"onboarded_at": string | null,"phone": string | null,"state": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city"?: string | null,"created_at"?: string,"email_notifications"?: boolean,"full_name"?: string | null,"id": string,"locale"?: string,"onboarded_at"?: string | null,"phone"?: string | null,"state"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "city"?: string | null,"created_at"?: string,"email_notifications"?: boolean,"full_name"?: string | null,"id"?: string,"locale"?: string,"onboarded_at"?: string | null,"phone"?: string | null,"state"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"resale_passports": {
+                  Row: {
+                    "asset_id": string,"consented_at": string,"created_at": string,"created_by": string | null,"expires_at": string,"household_id": string,"id": string,"include_documents": boolean,"include_purchase_price": boolean,"include_serial_number": boolean,"include_service_costs": boolean,"revoked_at": string | null,"token_hash": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"consented_at": string,"created_at"?: string,"created_by"?: string | null,"expires_at": string,"household_id": string,"id"?: string,"include_documents"?: boolean,"include_purchase_price"?: boolean,"include_serial_number"?: boolean,"include_service_costs"?: boolean,"revoked_at"?: string | null,"token_hash": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "asset_id"?: string,"consented_at"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"household_id"?: string,"id"?: string,"include_documents"?: boolean,"include_purchase_price"?: boolean,"include_serial_number"?: boolean,"include_service_costs"?: boolean,"revoked_at"?: string | null,"token_hash"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "resale_passports_asset_id_household_id_fkey"
+      columns: ["asset_id","household_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","household_id"]
+    }
+                  ]
+                },"service_parts": {
+                  Row: {
+                    "created_at": string,"household_id": string,"id": string,"name": string,"part_number": string | null,"quantity": number,"service_record_id": string,"unit_cost": number | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"household_id": string,"id"?: string,"name": string,"part_number"?: string | null,"quantity"?: number,"service_record_id": string,"unit_cost"?: number | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"household_id"?: string,"id"?: string,"name"?: string,"part_number"?: string | null,"quantity"?: number,"service_record_id"?: string,"unit_cost"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_parts_service_record_id_household_id_fkey"
+      columns: ["service_record_id","household_id"]
+isOneToOne: false
+      referencedRelation: "service_records"
+      referencedColumns: ["id","household_id"]
+    }
+                  ]
+                },"service_records": {
+                  Row: {
+                    "approval_status": string,"asset_id": string,"created_at": string,"created_by": string | null,"description": string | null,"household_id": string,"id": string,"labour_charges": number,"next_service_date": string | null,"notes": string | null,"other_charges": number,"parts_cost": number,"provider_name": string | null,"provider_phone": string | null,"reviewed_at": string | null,"service_date": string,"service_type": string,"source": string,"technician_id": string | null,"total_amount": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approval_status"?: string,"asset_id": string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"household_id": string,"id"?: string,"labour_charges"?: number,"next_service_date"?: string | null,"notes"?: string | null,"other_charges"?: number,"parts_cost"?: number,"provider_name"?: string | null,"provider_phone"?: string | null,"reviewed_at"?: string | null,"service_date": string,"service_type": string,"source"?: string,"technician_id"?: string | null,"total_amount"?: never,"updated_at"?: string
+                  }
+                  Update: {
+                    "approval_status"?: string,"asset_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"household_id"?: string,"id"?: string,"labour_charges"?: number,"next_service_date"?: string | null,"notes"?: string | null,"other_charges"?: number,"parts_cost"?: number,"provider_name"?: string | null,"provider_phone"?: string | null,"reviewed_at"?: string | null,"service_date"?: string,"service_type"?: string,"source"?: string,"technician_id"?: string | null,"total_amount"?: never,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_records_asset_id_household_id_fkey"
+      columns: ["asset_id","household_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","household_id"]
+    },{
+      foreignKeyName: "service_records_technician_id_fkey"
+      columns: ["technician_id"]
+isOneToOne: false
+      referencedRelation: "technicians"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"subscriptions": {
+                  Row: {
+                    "cancel_at_period_end": boolean,"created_at": string,"current_period_end": string | null,"current_period_start": string | null,"id": string,"plan": string,"provider": string,"provider_subscription_id": string | null,"status": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"current_period_start"?: string | null,"id"?: string,"plan": string,"provider"?: string,"provider_subscription_id"?: string | null,"status": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"current_period_start"?: string | null,"id"?: string,"plan"?: string,"provider"?: string,"provider_subscription_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"technician_services": {
+                  Row: {
+                    "category_id": string,"created_at": string,"id": string,"technician_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"id"?: string,"technician_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"id"?: string,"technician_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "technician_services_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "asset_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "technician_services_technician_id_fkey"
+      columns: ["technician_id"]
+isOneToOne: false
+      referencedRelation: "technicians"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"technicians": {
+                  Row: {
+                    "about": string | null,"business_name": string,"city": string | null,"contact_email": string | null,"contact_phone": string | null,"created_at": string,"id": string,"service_areas": (string)[],"state": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about"?: string | null,"business_name": string,"city"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"id"?: string,"service_areas"?: (string)[],"state"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "about"?: string | null,"business_name"?: string,"city"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"id"?: string,"service_areas"?: (string)[],"state"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"warranties": {
+                  Row: {
+                    "asset_id": string,"coverage_notes": string | null,"created_at": string,"end_date": string | null,"household_id": string,"id": string,"provider": string | null,"source": string,"start_date": string | null,"updated_at": string,"warranty_type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"coverage_notes"?: string | null,"created_at"?: string,"end_date"?: string | null,"household_id": string,"id"?: string,"provider"?: string | null,"source"?: string,"start_date"?: string | null,"updated_at"?: string,"warranty_type"?: string
+                  }
+                  Update: {
+                    "asset_id"?: string,"coverage_notes"?: string | null,"created_at"?: string,"end_date"?: string | null,"household_id"?: string,"id"?: string,"provider"?: string | null,"source"?: string,"start_date"?: string | null,"updated_at"?: string,"warranty_type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "warranties_asset_id_household_id_fkey"
+      columns: ["asset_id","household_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","household_id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "submit_contact_message":
+{ Args: { "p_email": string,"p_message": string,"p_name": string }; Returns: string
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            
+          }
+        }
+} as const
