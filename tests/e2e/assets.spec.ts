@@ -214,3 +214,20 @@ test("one household cannot open another's asset or bill", async ({ page }) => {
   await page.goto(`/documents/${document.data!.id}/open`);
   await expect(page).toHaveURL(/\/documents$/);
 });
+
+test("an asset opens on a slow connection straight after a filter changes", async ({ page }) => {
+  const account = await createAccount();
+  const category = await admin.from("asset_categories").select("id").eq("slug", "geysers").single();
+  await admin.from("assets").insert({ household_id: account.household, created_by: account.id, name: "Geyser", brand: "Bajaj", category_id: category.data!.id });
+  await login(page, account.email);
+  await page.route(/\/assets\/[0-9a-f-]{36}/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
+  await page.goto("/assets?q=geyser");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("link", { name: /Geyser/ }).click();
+  await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/assets$/);
+});
