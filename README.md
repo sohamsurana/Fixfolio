@@ -3,3 +3,113 @@
 **Your Home. Your Assets. Their Entire History.**
 
 A digital home for Indian households to keep the bills, warranties and repair history of everything they own.
+
+Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Supabase (database, login and file storage).
+
+## What works today
+
+Fixfolio is built in seven phases. This is **phase 1**.
+
+- Public pages: home, features, how it works, pricing, about, contact, privacy, terms
+- Sign-up with email confirmation, login, logout and password reset
+- The full database, with access rules that keep each household's data separate
+- An empty dashboard that only signed-in people can open
+
+Adding appliances, uploading bills, reminders, bill scanning, technicians, resale reports and payments come in later phases. The site marks them "Coming soon"; `src/config/features.ts` holds the switches.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22.12 or newer. Then, in the project folder:
+
+```bash
+npm install
+```
+
+### Option A: your hosted Supabase project
+
+1. Copy `.env.example` to `.env.local`.
+2. In the Supabase dashboard, copy the project URL and the **publishable** key into it. Never use a secret or `service_role` key here.
+3. Apply the [Supabase settings](#supabase-settings) below.
+4. Run `npm run dev` and open <http://localhost:3000>.
+
+### Option B: a local database
+
+This also needs [Docker](https://docs.docker.com/get-docker/). It is the option the tests use, and it catches every email so nothing is really sent.
+
+```bash
+npm run db:start    # prints the API URL and publishable key for .env.local
+npm run db:reset    # rebuilds the database and adds a demo account
+npm run dev
+```
+
+- Demo account: `demo@fixfolio.test` / `fixfolio-demo-1` (local only)
+- Emails the app sends: <http://127.0.0.1:54324>
+- Database browser: <http://127.0.0.1:54323>
+
+## Supabase settings
+
+`supabase/config.jsonc` sets these for the local database. A hosted project needs them set once in its dashboard, under **Authentication**.
+
+| Setting | Value |
+| --- | --- |
+| Site URL | `http://localhost:3000`, then your live address once deployed |
+| Redirect URLs | `http://localhost:3000/**`, plus `https://your-live-address/**` |
+| Confirm email | On |
+| Minimum password length | 8 |
+| Password requirements | Letters and digits |
+
+**Email.** Supabase's built-in email service only delivers to members of your own Supabase team, and only a few messages an hour. That is enough to try the app yourself. Real users need an SMTP provider connected under Authentication, which is planned for phase 3.
+
+**Email templates (recommended).** If the dashboard lets you edit them, paste `supabase/templates/confirmation.html` into "Confirm signup" and `supabase/templates/recovery.html` into "Reset password". Their links work on any device. Supabase's default links also work, but only sign you in when opened in the browser that asked for them.
+
+## Database changes
+
+Every change is a file in `supabase/migrations`. To apply new ones to a hosted project:
+
+```bash
+npx supabase login
+npx supabase link --project-ref your-project-ref
+npx supabase db push --remote
+```
+
+Then run `npm run db:types`, which reads the local database, to refresh `src/lib/supabase/database.types.ts`. `supabase/seed.sql` is demo data for local use; `db push` does not send it unless you ask it to.
+
+## Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test                          # unit tests
+npm run test:db                   # access rules, needs the local database
+npx playwright install chromium   # once
+npm run test:e2e                  # whole flows in a browser, needs the local database
+```
+
+The browser tests need `.env.local` to point at the local database. GitHub runs all of these on each pull request.
+
+## Deploy on Vercel
+
+1. Import the GitHub repository at <https://vercel.com/new>. The defaults are correct.
+2. Add the three variables from `.env.example`, with `NEXT_PUBLIC_SITE_URL` set to the live address.
+3. Deploy, then add the live address to the [Supabase settings](#supabase-settings).
+
+These variables are built into the site, so redeploy after changing one. Vercel's free plan is for personal, non-commercial use only: move to a paid plan or another host before charging customers.
+
+## Where things are
+
+| Path | What it holds |
+| --- | --- |
+| `src/app` | Pages and server routes |
+| `src/components` | Shared interface pieces |
+| `src/i18n/en.ts` | All interface text, ready for a Hindi version |
+| `src/config` | Prices, plan limits, categories and feature switches |
+| `src/content/legal.ts` | Privacy policy and terms |
+| `src/lib` | Login rules, Supabase clients, Indian number and date formats |
+| `supabase` | Migrations, email templates, local settings and demo data |
+| `docs` | [Database and access rules](docs/database.md), [server routes](docs/api.md) |
+
+## Known limits
+
+- The privacy policy and terms are drafts. Have a lawyer review them before launch.
+- Contact form messages are saved in the `contact_messages` table. Read them in the Supabase table editor; nothing is emailed yet.
+- The interface is in English only.
