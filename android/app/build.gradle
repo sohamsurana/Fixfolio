@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The one place that names the site. If it moves to another domain, change this,
+// raise versionCode, build again, and share the new APK.
+def siteHost = 'fixfolio1.vercel.app'
+
+// The signing key lives outside the repository. See README.md in this folder.
+def keystoreFile = rootProject.file('keystore.properties')
+def signing = new Properties()
+if (keystoreFile.exists()) {
+    keystoreFile.withInputStream { signing.load(it) }
+}
+
+android {
+    namespace = 'com.fixfolio.app'
+    compileSdk = 37
+
+    defaultConfig {
+        // Never change this: Android would treat the result as a different app.
+        applicationId = 'com.fixfolio.app'
+        minSdk = 26
+        targetSdk = 36
+        // Raise both for every APK that people install over an older one.
+        versionCode = 1
+        versionName = '1.0'
+
+        resValue 'string', 'host', siteHost
+        resValue 'string', 'start_url', "https://${siteHost}/dashboard"
+        resValue 'string', 'asset_statements',
+                "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${siteHost}\\\"}}]"
+    }
+
+    buildFeatures {
+        resValues = true
+    }
+
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            release {
+                storeFile = file(signing.getProperty('storeFile'))
+                storePassword = signing.getProperty('storePassword')
+                keyAlias = signing.getProperty('keyAlias')
+                keyPassword = signing.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig = signingConfigs.findByName('release')
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

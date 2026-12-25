@@ -52,3 +52,10 @@ test("the contact form checks and sends a message", async ({ page }) => {
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Message sent.")).toBeVisible();
 });
+
+test("the site vouches for the Android app, so it opens without an address bar", async ({ request }) => {
+  const response = await request.get("/.well-known/assetlinks.json");
+  expect(response.headers()["content-type"]).toContain("application/json");
+  const [link] = await response.json();
+  expect(link.target.package_name).toBe("com.fixfolio.app");
+});

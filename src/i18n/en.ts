@@ -302,6 +302,7 @@ export const en = {
     email: "Email address",
     message: "Message",
     messageHint: "Please leave out passwords, card numbers and full serial numbers.",
+    maker: { title: "Who made Fixfolio", name: "Soham Surana", about: "2nd year student at BITS Pilani" },
     submit: "Send message",
     submitting: "Sending message",
     sent: "Message sent. We will reply to the email address you gave.",

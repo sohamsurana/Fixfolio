@@ -155,6 +155,10 @@ These variables are built into the site, so redeploy after changing one. `vercel
 
 Vercel's free plan is for personal, non-commercial use only: move to a paid plan or another host before charging customers.
 
+## Android app
+
+`android/` builds an APK that opens the live site as an app, installable without Google Play. See [its README](android/README.md) for the signing key and how to make a new version. Keep `public/.well-known/assetlinks.json` in place: without it, the app shows an address bar.
+
 ## Where things are
 
 | Path | What it holds |
