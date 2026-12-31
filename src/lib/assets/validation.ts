@@ -28,7 +28,9 @@ export type AssetInput = Record<AssetField, string>;
 
 export type AssetProblem =
   | "required" | "category_required" | "too_long" | "date_invalid" | "date_in_future"
-  | "price_invalid" | "ends_before_start" | "ends_before_purchase" | "choice_invalid";
+  | "price_invalid" | "ends_before_start" | "ends_before_purchase" | "choice_invalid"
+  /** Only from the "1 year warranty" button, which counts from the purchase date. */
+  | "needed_for_warranty";
 export type AssetProblems = Partial<Record<AssetField, AssetProblem>>;
 
 export type AssetValues = {

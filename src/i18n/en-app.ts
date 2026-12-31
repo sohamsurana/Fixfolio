@@ -163,6 +163,8 @@ export const enApp = {
     purchaseLocation: "Place of purchase",
     warrantyStart: "Starts on",
     warrantyEnd: "Ends on",
+    oneYearWarranty: "1 year warranty",
+    oneYearHint: "Fills in both dates, counting from the purchase date.",
     condition: "Current condition",
     chooseCondition: "Not set",
     resalePrice: "Price you'd sell it for (₹)",
@@ -187,6 +189,7 @@ export const enApp = {
       ends_before_start: "The warranty can't end before it starts.",
       ends_before_purchase: "The warranty can't end before the purchase date.",
       choice_invalid: "Choose one from the list.",
+      needed_for_warranty: "Enter the purchase date first, then press “1 year warranty” again.",
     },
     fileProblems: {
       photo_type: "That file isn't a JPG, PNG or WebP photo.",

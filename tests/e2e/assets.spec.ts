@@ -46,6 +46,33 @@ test("a new account sets up its home before anything else", async ({ page }) => 
   await expect(page.getByLabel("City or town")).toHaveValue("Jaipur");
 });
 
+test("the 1 year warranty button counts from the purchase date", async ({ page }) => {
+  const account = await createAccount();
+  await login(page, account.email);
+  await page.getByRole("link", { name: "Add your first asset" }).click();
+
+  const oneYear = page.getByRole("button", { name: "1 year warranty" });
+  await oneYear.click();
+  await expect(page.getByText("Enter the purchase date first")).toBeVisible();
+  await expect(page.getByLabel("Purchase date")).toBeFocused();
+  await expect(page.getByLabel("Ends on")).toHaveValue("");
+
+  await page.getByLabel("Purchase date").fill("2025-03-14");
+  await expect(page.getByText("Enter the purchase date first")).toBeHidden();
+  await oneYear.click();
+  await expect(page.getByLabel("Starts on")).toHaveValue("2025-03-14");
+  await expect(page.getByLabel("Ends on")).toHaveValue("2026-03-13");
+  await expectToFit(page);
+
+  await page.getByText("Air conditioners").click();
+  await page.getByLabel("Name", { exact: true }).fill("Hall AC");
+  await page.getByLabel("Brand").fill("LG");
+  await page.getByRole("button", { name: "Add asset" }).click();
+  await expect(page).toHaveURL(/\/assets\/[0-9a-f-]{36}$/);
+  const saved = await admin.from("warranties").select("start_date, end_date").eq("household_id", account.household);
+  expect(saved.data).toEqual([{ start_date: "2025-03-14", end_date: "2026-03-13" }]);
+});
+
 test("add, view, edit and delete an asset with its photo and bill", async ({ page, context }) => {
   const account = await createAccount();
   await login(page, account.email);
