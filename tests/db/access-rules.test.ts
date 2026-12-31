@@ -289,6 +289,80 @@ describe("the daily job", () => {
   });
 });
 
+describe("alerts on a device", () => {
+  const sql = (query: string) =>
+    execFileSync("docker", ["exec", "-i", "supabase_db_fixfolio", "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1", "-c", query], { encoding: "utf8" }).trim();
+  const device = (host = "https://fcm.googleapis.com/fcm/send") => ({ p_endpoint: `${host}/${randomUUID()}`, p_p256dh: "B".repeat(87), p_auth: "a".repeat(22) });
+  const devices = async (person: Person) => (await person.client.from("push_devices").select("id, user_id")).data!;
+
+  it("keeps each person's devices to themselves and never gives out the address", async () => {
+    const mine = device();
+    expect((await asha.client.rpc("save_push_device", mine)).error).toBeNull();
+    expect(await devices(asha)).toHaveLength(1);
+    expect(await devices(ravi)).toEqual([]);
+    expect((await asha.client.from("push_devices").select("endpoint")).error?.code).toBe(DENIED);
+    expect((await asha.client.from("push_devices").insert({ user_id: asha.id, session_id: randomUUID(), endpoint: "x", p256dh: "x", auth: "x" })).error?.code).toBe(DENIED);
+    expect((await visitor.rpc("save_push_device", device())).error?.code).toBe(DENIED);
+    await ravi.client.rpc("remove_push_device", { p_endpoint: mine.p_endpoint });
+    expect(await devices(asha)).toHaveLength(1);
+    // The same browser, now used by someone else.
+    expect((await ravi.client.rpc("save_push_device", mine)).error).toBeNull();
+    expect([(await devices(asha)).length, (await devices(ravi)).length]).toEqual([0, 1]);
+    await ravi.client.rpc("remove_push_device", { p_endpoint: mine.p_endpoint });
+    expect(await devices(ravi)).toEqual([]);
+  });
+
+  it("sends only to real push services", async () => {
+    for (const host of ["https://example.com", "http://fcm.googleapis.com", "https://fcm.googleapis.com.example.com", "https://fcm.googleapis.com@example.com", "https://evilpush.apple.com"]) {
+      expect((await asha.client.rpc("save_push_device", device(host))).error?.code).toBe("22023");
+    }
+    for (const host of ["https://web.push.apple.com", "https://updates.push.services.mozilla.com/wpush/v2", "https://wns2-pn1p.notify.windows.com/w"]) {
+      const real = device(host);
+      expect((await asha.client.rpc("save_push_device", real)).error).toBeNull();
+      await asha.client.rpc("remove_push_device", { p_endpoint: real.p_endpoint });
+    }
+  });
+
+  it("hands alerts only to the push function, once, and stops at logout", async () => {
+    const secret = sql("select job_secret from private.job_settings");
+    expect((await asha.client.rpc("claim_push_alerts", { p_secret: secret, p_limit: 5 })).error?.code).toBe(DENIED);
+    expect((await asha.client.rpc("push_keys", { p_secret: secret })).error?.code).toBe(DENIED);
+    expect((await admin.rpc("push_keys", { p_secret: "guess" })).error?.code).toBe(DENIED);
+    expect((await asha.client.rpc("push_public_key")).error).toBeNull();
+
+    const [phone, none] = await Promise.all([createPerson("Phone"), createPerson("None")]);
+    try {
+      const [kept, gone] = [device(), device()];
+      for (const one of [kept, gone]) expect((await phone.client.rpc("save_push_device", one)).error).toBeNull();
+      const note = (user_id: string, read_at: string | null = null) => ({ user_id, kind: "maintenance", title: "Regular service", link: "/reminders", details: { asset_name: "AC", date: "2030-01-01" }, read_at });
+      expect((await admin.from("notifications").insert([note(phone.id), note(phone.id, "2026-01-01T00:00:00Z"), note(none.id)])).error).toBeNull();
+      const claim = async () => (await admin.rpc("claim_push_alerts", { p_secret: secret, p_limit: 1000 })).data!.filter((row) => [phone.id, none.id].includes(row.user_id));
+      const first = await claim();
+      expect(first.map((row) => [row.user_id, (row.items as unknown[]).length, (row.devices as unknown[]).length])).toEqual([[phone.id, 1, 2]]);
+      expect(await claim()).toEqual([]);
+
+      const failed = (first[0].items as { id: string }[]).map((item) => item.id);
+      const finish = { p_secret: secret, p_status: "failing", p_sent: 0, p_failed: failed, p_gone: [gone.p_endpoint] };
+      expect((await admin.rpc("finish_push_alerts", finish)).error).toBeNull();
+      expect((await claim())[0].devices).toMatchObject([{ endpoint: kept.p_endpoint }]);
+
+      await admin.rpc("finish_push_alerts", { ...finish, p_gone: [] });
+      await phone.client.auth.signOut();
+      expect(await claim()).toEqual([]);
+      expect(sql(`select count(*) from public.push_devices where user_id = '${phone.id}'`)).toBe("0");
+    } finally {
+      await Promise.all([phone, none].map(({ id }) => admin.auth.admin.deleteUser(id)));
+    }
+  });
+
+  it("allows one service interval for each asset", async () => {
+    const add = () => asha.client.from("maintenance_reminders").insert({
+      household_id: asha.household, asset_id: asha.asset, title: "Regular service", due_date: "2030-01-01", repeat_every: 6, repeat_unit: "month", is_service_interval: true });
+    expect((await add()).error).toBeNull();
+    expect((await add()).error?.code).toBe("23505");
+  });
+});
+
 describe("things only the server may write", () => {
   it("refuses a self-made subscription, payment or notification", async () => {
     const subscription = await asha.client.from("subscriptions").insert({ user_id: asha.id, plan: "premium", status: "active" });

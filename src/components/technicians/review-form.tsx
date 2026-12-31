@@ -15,14 +15,16 @@ import { formatDate } from "@/lib/format";
 
 type Reminder = { id: string; title: string; due_date: string };
 
-export function ReviewForm({ t, record, reminders }: {
+export function ReviewForm({ t, record, reminders, settles = "" }: {
   t: Pick<Messages["app"], "review" | "service" | "common">;
   record: { id: string; version: string; assetId: string; nextServiceDate: string | null };
   /** Open reminders on this asset that the work might settle. */
   reminders: Reminder[];
+  /** The one to suggest: the service interval, if this was a normal service. */
+  settles?: string;
 }) {
   const router = useRouter();
-  const [reminderId, setReminderId] = useState("");
+  const [reminderId, setReminderId] = useState(settles);
   const [remindNext, setRemindNext] = useState(true);
   const [declining, setDeclining] = useState(false);
   const [note, setNote] = useState("");

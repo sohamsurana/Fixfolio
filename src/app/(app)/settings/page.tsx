@@ -4,12 +4,13 @@ import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { DetailsList } from "@/components/assets/details-list";
 import { EmailSwitch } from "@/components/notifications/email-switch";
+import { PhoneSwitch } from "@/components/notifications/phone-switch";
 import { SettingsSection } from "@/components/settings/section";
 import { ThemePicker } from "@/components/settings/theme-picker";
 import { Button } from "@/components/ui/button";
 import { fill, getMessages } from "@/i18n";
 import { requireViewer } from "@/lib/auth/viewer";
-import { getEmailPreference } from "@/lib/notifications/data";
+import { getEmailPreference, getPushKey } from "@/lib/notifications/data";
 import { getPlan } from "@/lib/plans/data";
 import { profileInput } from "@/lib/profile/input";
 
@@ -18,7 +19,7 @@ const { settings: t, profile: fields, notifications: alerts, service } = app;
 export const metadata: Metadata = { title: t.title };
 
 export default async function SettingsPage() {
-  const [viewer, email, plan] = await Promise.all([requireViewer(), getEmailPreference(), getPlan()]);
+  const [viewer, email, pushKey, plan] = await Promise.all([requireViewer(), getEmailPreference(), getPushKey(), getPlan()]);
   const saved = profileInput(viewer);
   const place = [saved.city, saved.state].filter(Boolean).join(", ");
   const [before, after] = t.dataSheet.split("{link}");
@@ -45,11 +46,14 @@ export default async function SettingsPage() {
         action={<Button asChild variant="outline"><Link href="/settings/password">{t.changePassword}</Link></Button>}
       />
       <SettingsSection title={t.notifications} body={t.notificationsBody}>
-        <EmailSwitch
-          initial={email.wanted} label={alerts.email}
-          hint={email.ready ? fill(alerts.emailHint, { email: viewer.email }) : alerts.emailNotReady}
-          messages={{ on: alerts.emailOn, off: alerts.emailOff, failed: alerts.failed }}
-        />
+        <div className="space-y-3">
+          <PhoneSwitch publicKey={pushKey} t={alerts.phone} />
+          <EmailSwitch
+            initial={email.wanted} label={alerts.email}
+            hint={email.ready ? fill(alerts.emailHint, { email: viewer.email }) : alerts.emailNotReady}
+            messages={{ on: alerts.emailOn, off: alerts.emailOff, failed: alerts.failed }}
+          />
+        </div>
       </SettingsSection>
       <SettingsSection title={theme.label} body={t.themeBody} action={<ThemePicker t={theme} />} />
       <SettingsSection title={t.language} body={t.languageBody} />

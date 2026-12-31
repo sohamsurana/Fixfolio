@@ -179,14 +179,14 @@ isOneToOne: false
                   ]
                 },"maintenance_reminders": {
                   Row: {
-                    "asset_id": string,"completed_at": string | null,"created_at": string,"created_by": string | null,"due_date": string,"estimated_cost": number | null,"household_id": string,"id": string,"kind": string,"last_done_on": string | null,"notify_days_before": (number)[],"repeat_every": number | null,"repeat_unit": string | null,"title": string,"updated_at": string,"warranty_id": string | null
+                    "asset_id": string,"completed_at": string | null,"created_at": string,"created_by": string | null,"due_date": string,"estimated_cost": number | null,"household_id": string,"id": string,"is_service_interval": boolean,"kind": string,"last_done_on": string | null,"notify_days_before": (number)[],"repeat_every": number | null,"repeat_unit": string | null,"title": string,"updated_at": string,"warranty_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_id": string,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_date": string,"estimated_cost"?: number | null,"household_id": string,"id"?: string,"kind"?: string,"last_done_on"?: string | null,"notify_days_before"?: (number)[],"repeat_every"?: number | null,"repeat_unit"?: string | null,"title": string,"updated_at"?: string,"warranty_id"?: string | null
+                    "asset_id": string,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_date": string,"estimated_cost"?: number | null,"household_id": string,"id"?: string,"is_service_interval"?: boolean,"kind"?: string,"last_done_on"?: string | null,"notify_days_before"?: (number)[],"repeat_every"?: number | null,"repeat_unit"?: string | null,"title": string,"updated_at"?: string,"warranty_id"?: string | null
                   }
                   Update: {
-                    "asset_id"?: string,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_date"?: string,"estimated_cost"?: number | null,"household_id"?: string,"id"?: string,"kind"?: string,"last_done_on"?: string | null,"notify_days_before"?: (number)[],"repeat_every"?: number | null,"repeat_unit"?: string | null,"title"?: string,"updated_at"?: string,"warranty_id"?: string | null
+                    "asset_id"?: string,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_date"?: string,"estimated_cost"?: number | null,"household_id"?: string,"id"?: string,"is_service_interval"?: boolean,"kind"?: string,"last_done_on"?: string | null,"notify_days_before"?: (number)[],"repeat_every"?: number | null,"repeat_unit"?: string | null,"title"?: string,"updated_at"?: string,"warranty_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -205,14 +205,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "body": string | null,"created_at": string,"dedupe_key": string | null,"details": NonNullable<Json>,"emailed_at": string | null,"id": string,"kind": string,"link": string | null,"read_at": string | null,"reminder_id": string | null,"title": string,"updated_at": string,"user_id": string,"warranty_id": string | null
+                    "body": string | null,"created_at": string,"dedupe_key": string | null,"details": NonNullable<Json>,"emailed_at": string | null,"id": string,"kind": string,"link": string | null,"pushed_at": string | null,"read_at": string | null,"reminder_id": string | null,"title": string,"updated_at": string,"user_id": string,"warranty_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"details"?: NonNullable<Json>,"emailed_at"?: string | null,"id"?: string,"kind": string,"link"?: string | null,"read_at"?: string | null,"reminder_id"?: string | null,"title": string,"updated_at"?: string,"user_id": string,"warranty_id"?: string | null
+                    "body"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"details"?: NonNullable<Json>,"emailed_at"?: string | null,"id"?: string,"kind": string,"link"?: string | null,"pushed_at"?: string | null,"read_at"?: string | null,"reminder_id"?: string | null,"title": string,"updated_at"?: string,"user_id": string,"warranty_id"?: string | null
                   }
                   Update: {
-                    "body"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"details"?: NonNullable<Json>,"emailed_at"?: string | null,"id"?: string,"kind"?: string,"link"?: string | null,"read_at"?: string | null,"reminder_id"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string,"warranty_id"?: string | null
+                    "body"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"details"?: NonNullable<Json>,"emailed_at"?: string | null,"id"?: string,"kind"?: string,"link"?: string | null,"pushed_at"?: string | null,"read_at"?: string | null,"reminder_id"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string,"warranty_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -259,6 +259,20 @@ isOneToOne: false
                   }
                   Update: {
                     "city"?: string | null,"created_at"?: string,"email_notifications"?: boolean,"full_name"?: string | null,"id"?: string,"locale"?: string,"onboarded_at"?: string | null,"phone"?: string | null,"state"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"push_devices": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"session_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"session_id": string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"session_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -415,6 +429,11 @@ isOneToOne: false
 "claim_ai_scan":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"claim_push_alerts":
+{ Args: { "p_limit": number,"p_secret": string }; Returns: {
+              "devices": Json,"items": Json,"user_id": string
+            }[]
+                           },
 "claim_reminder_emails":
 { Args: { "p_limit": number,"p_secret": string }; Returns: {
               "email": string,"full_name": string,"items": Json,"user_id": string
@@ -431,6 +450,9 @@ isOneToOne: false
                            },
 "end_technician_access":
 { Args: { "p_permission_id": string }; Returns: boolean
+                           },
+"finish_push_alerts":
+{ Args: { "p_failed": (string)[],"p_gone": (string)[],"p_secret": string,"p_sent": number,"p_status": string }; Returns: undefined
                            },
 "finish_reminder_emails":
 { Args: { "p_failed": (string)[],"p_secret": string,"p_sent": number,"p_status": string }; Returns: undefined
@@ -453,8 +475,22 @@ isOneToOne: false
               "fingerprint": string,"report": Json
             }[]
                            },
+"push_keys":
+{ Args: { "p_private"?: string,"p_public"?: string,"p_secret": string }; Returns: {
+              "private_key": string,"public_key": string
+            }[]
+                           },
+"push_public_key":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"remove_push_device":
+{ Args: { "p_endpoint": string }; Returns: undefined
+                           },
 "review_service_record":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string,"p_reminder"?: Json,"p_version": string }; Returns: string
+                           },
+"save_push_device":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            },
 "save_service_record":
 { Args: { "p_asset_id": string,"p_id": string,"p_parts"?: Json,"p_receipt"?: Json,"p_record": Json,"p_reminder"?: Json }; Returns: string

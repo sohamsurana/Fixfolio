@@ -16,6 +16,7 @@ import type { AssetName } from "@/lib/assets/data";
 import { formatFileSize } from "@/lib/assets/files";
 import type { FieldProblem } from "@/lib/forms/checks";
 import { formatDate } from "@/lib/format";
+import { intervalSettledBy } from "@/lib/reminders/interval";
 import {
   checkService, serviceFields, serviceTypes, type PartInput, type PartProblems, type ServiceInput, type ServiceProblems,
 } from "@/lib/service/validation";
@@ -23,7 +24,7 @@ import { AssetSelect } from "./asset-select";
 import { CostSection, useCosts } from "./cost-section";
 import { useDocumentUpload } from "./use-document-upload";
 
-type OpenReminder = { id: string; asset_id: string; title: string; due_date: string };
+type OpenReminder = { id: string; asset_id: string; title: string; due_date: string; is_service_interval: boolean; last_done_on: string | null };
 
 export function ServiceForm({ t, assets, householdId, today, initial, initialParts = [], reminders = [], record, backTo }: {
   t: Pick<Messages["app"], "service" | "records" | "problems" | "common" | "serviceTypes" | "form">;
@@ -44,7 +45,8 @@ export function ServiceForm({ t, assets, householdId, today, initial, initialPar
   const fields = useFields<(typeof serviceFields)[number], FieldProblem>(initial, serviceFields);
   const { values, change } = fields;
   const costs = useCosts(fields, initialParts);
-  const [reminderId, setReminderId] = useState("");
+  /** Null until the person chooses, and then a normal service restarts its interval by itself. */
+  const [chosenId, setReminderId] = useState<string | null>(null);
   const [remindNext, setRemindNext] = useState(true);
   const receipt = useDocumentUpload(householdId);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +54,7 @@ export function ServiceForm({ t, assets, householdId, today, initial, initialPar
   const busy = stage !== "idle";
 
   const choices = reminders.filter((reminder) => reminder.asset_id === values.asset_id);
+  const reminderId = chosenId ?? intervalSettledBy(choices, values)?.id ?? "";
 
   function showProblems(found: ServiceProblems, foundParts: PartProblems) {
     fields.show(found);
@@ -102,7 +105,7 @@ export function ServiceForm({ t, assets, householdId, today, initial, initialPar
     <Form onSubmit={onSubmit} className="max-w-3xl">
       <FormSection title={s.sections.work}>
         <AssetSelect
-          assets={assets} value={values.asset_id} onChange={(id) => { change("asset_id", id); setReminderId(""); }}
+          assets={assets} value={values.asset_id} onChange={(id) => { change("asset_id", id); setReminderId(null); }}
           label={t.records.asset} none={t.records.chooseAsset} disabled={Boolean(record)} className="sm:col-span-2"
           error={fields.problems.asset_id && t.problems[fields.problems.asset_id]}
         />

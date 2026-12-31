@@ -11,11 +11,16 @@ import { ChosenFile, FileButton, FileMessage, FormActions, FormSection } from "@
 import { Input, Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Select } from "@/components/ui/select";
-import { fill, type Messages } from "@/i18n";
+import { fill, plural, type Messages } from "@/i18n";
 import type { Category } from "@/lib/assets/data";
 import { formatFileSize } from "@/lib/assets/files";
 import { checkBill, discardUpload, preparePhoto, uploadFile, type FileProblem } from "@/lib/assets/upload";
-import { assetFields, checkAsset, conditions, type AssetField, type AssetInput, type AssetProblems } from "@/lib/assets/validation";
+import { assetFields, checkAsset, conditions, readInterval, type AssetField, type AssetInput, type AssetProblems } from "@/lib/assets/validation";
+import { isPlainDate } from "@/lib/dates";
+import { formatDate } from "@/lib/format";
+import type { Reminder } from "@/lib/reminders/data";
+import { intervalPresets, serviceDueDate } from "@/lib/reminders/interval";
+import { repeatUnits } from "@/lib/reminders/schedule";
 import { warrantyEnd } from "@/lib/scan/form";
 import { AssetPhoto } from "./asset-photo";
 import { CategoryPicker } from "./category-picker";
@@ -24,13 +29,13 @@ import { CategoryPicker } from "./category-picker";
 type Chosen = { file: Blob; name: string; size: number; preview?: string; path?: string };
 
 export function AssetForm({ t, categories, householdId, today, initial, asset }: {
-  t: Pick<Messages["app"], "form" | "common" | "conditions">;
+  t: Pick<Messages["app"], "form" | "common" | "conditions" | "reminders">;
   categories: Category[];
   householdId: string;
   today: string;
   initial: AssetInput;
   /** Set when editing. */
-  asset?: { id: string; imageUrl: string | null; billCount: number };
+  asset?: { id: string; imageUrl: string | null; billCount: number; purchaseDate: string | null; interval?: Reminder };
 }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
@@ -163,6 +168,11 @@ export function AssetForm({ t, categories, householdId, today, initial, asset }:
     );
   };
 
+  // Worked out exactly as the server will, so the date shown is the date saved.
+  const interval = readInterval(values, today);
+  const purchaseDate = isPlainDate(values.purchase_date) ? values.purchase_date : null;
+  const serviceDue = interval && serviceDueDate(interval, purchaseDate, today, asset?.interval && { ...asset.interval, purchaseDate: asset.purchaseDate });
+
   const selected = categories.find((category) => category.id === values.category_id);
   const savedPhoto = asset?.imageUrl && !photoRemoved ? asset.imageUrl : null;
 
@@ -217,6 +227,30 @@ export function AssetForm({ t, categories, householdId, today, initial, asset }:
         </div>
         {text("warranty_start", f.warrantyStart, { type: "date" })}
         {text("warranty_end", f.warrantyEnd, { type: "date" })}
+      </FormSection>
+
+      <FormSection title={f.sections.service} intro={f.serviceIntro}>
+        <div className="flex flex-wrap gap-2 sm:col-span-2">
+          {intervalPresets.map(({ every, unit }) => (
+            <Button key={unit + every} type="button" variant="outline" disabled={busy} onClick={() => { change("service_every", String(every)); change("service_unit", unit); }}>
+              {plural(t.reminders.every[unit], every)}
+            </Button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-x-3">
+          {text("service_every", f.serviceEvery, { inputMode: "numeric", maxLength: 3 })}
+          <Field id="service_unit" label={f.serviceUnit} error={problem("service_unit")}>
+            {(control) => (
+              <Select {...control} name="service_unit" value={values.service_unit || "month"} onChange={(event) => change("service_unit", event.target.value)}>
+                {repeatUnits.map((unit) => <option key={unit} value={unit}>{t.reminders.repeatUnits[unit]}</option>)}
+              </Select>
+            )}
+          </Field>
+        </div>
+        {text("service_last", f.serviceLast, { type: "date", max: today, hint: f.serviceLastHint })}
+        <p role="status" className="text-sm leading-relaxed text-slate-600 empty:hidden sm:col-span-2">
+          {serviceDue && <><span className="font-medium text-foreground">{fill(serviceDue < today ? f.serviceOverdue : f.serviceNext, { date: formatDate(serviceDue) })}</span> {serviceDue < today ? f.serviceOverdueHint : f.serviceAlerts}</>}
+        </p>
       </FormSection>
 
       <FormSection title={f.sections.condition}>

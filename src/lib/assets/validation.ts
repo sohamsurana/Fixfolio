@@ -1,4 +1,6 @@
 import { isPlainDate } from "@/lib/dates";
+import type { ServiceInterval } from "@/lib/reminders/interval";
+import { repeatUnits, type RepeatUnit } from "@/lib/reminders/schedule";
 
 /**
  * Checks the asset form. It has no dependencies, so the browser runs it for
@@ -19,7 +21,8 @@ const textLimits = {
 
 export const assetFields = [
   "category_id", "name", "brand", "model_number", "serial_number", "purchase_date", "purchase_price",
-  "seller_name", "purchase_location", "warranty_start", "warranty_end", "condition",
+  "seller_name", "purchase_location", "warranty_start", "warranty_end",
+  "service_every", "service_unit", "service_last", "condition",
   "expected_resale_price", "notes",
 ] as const;
 export type AssetField = (typeof assetFields)[number];
@@ -29,6 +32,7 @@ export type AssetInput = Record<AssetField, string>;
 export type AssetProblem =
   | "required" | "category_required" | "too_long" | "date_invalid" | "date_in_future"
   | "price_invalid" | "ends_before_start" | "ends_before_purchase" | "choice_invalid"
+  | "interval_invalid" | "interval_needed"
   /** Only from the "1 year warranty" button, which counts from the purchase date. */
   | "needed_for_warranty";
 export type AssetProblems = Partial<Record<AssetField, AssetProblem>>;
@@ -62,10 +66,20 @@ export function parseRupees(text: string) {
   return amount <= MAX_PRICE ? amount : null;
 }
 
+/** The service interval on the form, or null while it isn't filled in properly. */
+export function readInterval(input: Pick<AssetInput, "service_every" | "service_unit" | "service_last">, today: string): ServiceInterval | null {
+  const every = /^\d{1,3}$/.test(input.service_every.trim()) ? Number(input.service_every) : 0;
+  const unit = (input.service_unit || "month") as RepeatUnit;
+  const last = input.service_last.trim() || null;
+  if (every < 1 || every > 365 || !repeatUnits.includes(unit)) return null;
+  if (last && (!isPlainDate(last) || last < "1950-01-01" || last > today)) return null;
+  return { every, unit, last };
+}
+
 export function checkAsset(
   input: AssetInput,
   today: string,
-): { ok: true; asset: AssetValues; warranty: WarrantyDates } | { ok: false; problems: AssetProblems } {
+): { ok: true; asset: AssetValues; warranty: WarrantyDates; service: ServiceInterval | null } | { ok: false; problems: AssetProblems } {
   const problems: AssetProblems = {};
   const value = (field: AssetField) => input[field].trim();
 
@@ -75,7 +89,7 @@ export function checkAsset(
     if (value(field).length > limit) problems[field] = "too_long";
   }
 
-  const date = (field: "purchase_date" | "warranty_start" | "warranty_end") => {
+  const date = (field: "purchase_date" | "warranty_start" | "warranty_end" | "service_last") => {
     const text = value(field);
     if (!text) return null;
     // Catches a mistyped year such as 0204 or 20245.
@@ -91,6 +105,14 @@ export function checkAsset(
   if (purchaseDate && purchaseDate > today) problems.purchase_date = "date_in_future";
   if (end && start && end < start) problems.warranty_end = "ends_before_start";
   else if (end && purchaseDate && end < purchaseDate) problems.warranty_end = "ends_before_purchase";
+
+  const last = date("service_last");
+  if (last && last > today) problems.service_last = "date_in_future";
+  const service = readInterval(input, today);
+  if (!value("service_every")) {
+    if (value("service_last")) problems.service_every = "interval_needed";
+  } else if (value("service_unit") && !repeatUnits.includes(value("service_unit") as RepeatUnit)) problems.service_unit = "choice_invalid";
+  else if (!service && !problems.service_last) problems.service_every = "interval_invalid";
 
   const price = (field: "purchase_price" | "expected_resale_price") => {
     if (!value(field)) return null;
@@ -122,5 +144,6 @@ export function checkAsset(
       notes: value("notes") || null,
     },
     warranty: { start_date: start, end_date: end },
+    service,
   };
 }

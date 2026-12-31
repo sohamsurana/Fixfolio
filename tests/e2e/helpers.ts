@@ -26,6 +26,10 @@ export async function createAccount({ onboarded = true, name = "Meera Joshi" } =
   return { id: data.user.id, email, household: household.data!.id };
 }
 
+/** For the few settings that the API can't reach. */
+export const sql = (query: string) =>
+  execFileSync("docker", ["exec", "-i", "supabase_db_fixfolio", "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1", "-c", query], { encoding: "utf8" }).trim();
+
 export async function login(page: Page, email: string, secret = password) {
   await page.goto("/login");
   await page.getByLabel("Email address").fill(email);

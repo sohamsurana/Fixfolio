@@ -13,7 +13,7 @@ export type LegalDocument = {
 export const privacyPolicy: LegalDocument = {
   title: "Privacy policy",
   intro: "What Fixfolio collects, why, and what you can do about it. This version covers the beta.",
-  updated: "2026-12-25",
+  updated: "2026-12-31",
   sections: [
     {
       title: "What we collect",
@@ -22,6 +22,7 @@ export const privacyPolicy: LegalDocument = {
         "Account details: your name, your email address and a protected form of your password. We can't read your password.",
         "Profile details: your mobile number, city, state and, if you give one, a name for your household. We don't call or text the number.",
         "Household records: the assets, photos, bills, warranties and service notes you choose to add. A photo is saved without its hidden details, such as where it was taken. A bill is kept exactly as you upload it.",
+        "If you turn on alerts on a device: the address and keys that its browser gives us for sending them. We delete them when you turn alerts off, or at the next morning's alerts after you log out there.",
         "Messages you send us through the contact form, with your name and email address.",
         "Technical records, such as IP address and time of login, that our service providers keep for security.",
       ],
@@ -40,7 +41,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       title: "Companies that process data for us",
-      body: ["Supabase stores accounts, records and files. The bill scanner reads bills on your own device. If this website offers AI reading and you press its button, the text of that bill goes to OpenAI. The company that hosts this website also handles your requests to it. If you keep reminder emails on, Brevo delivers them, and receives your name, your email address and what the reminder says. They act on our instructions, and may process data outside India."],
+      body: ["Supabase stores accounts, records and files. The bill scanner reads bills on your own device. If this website offers AI reading and you press its button, the text of that bill goes to OpenAI. The company that hosts this website also handles your requests to it. If you keep reminder emails on, Brevo delivers them, and receives your name, your email address and what the reminder says. If you turn on alerts on a device, the maker of its browser, such as Google, Mozilla, Apple or Microsoft, delivers them. They are encrypted, so it can't read what they say. The others act on our instructions, and may process data outside India."],
     },
     {
       title: "Cookies",

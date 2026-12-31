@@ -65,9 +65,11 @@ They follow the same pattern as the asset actions: check who is signed in, check
 | `assets/warranty-actions.ts` | `saveWarranty(assetId, id, input, alerts)`, `deleteWarranty(id)` |
 | `reminders/actions.ts` | `saveReminder(id, input, alerts)`, `completeReminder(id)`, `restoreReminder(id, before)`, `deleteReminder(id)` |
 | `technicians/actions.ts` | `inviteTechnician(input)`, `endAccess(id)`, `reviewRecord(id, version, decision)` |
-| `notifications/actions.ts` | `markRead(id?)`, `setEmailReminders(on)` |
+| `notifications/actions.ts` | `markRead(id?)`, `setEmailReminders(on)`, `savePushDevice(device)`, `removePushDevice(endpoint)` |
 
 `id` is `null` when adding. `saveServiceRecord` calls the database function `save_service_record`, which saves the record, its parts, its receipt and the reminder it settles together or not at all. A repeating reminder counts its next date from the day the work was done.
+
+An asset's service interval is a repeating reminder marked `is_service_interval`, at most one for each asset. The asset form adds, changes and removes it, and `src/lib/reminders/interval.ts` works out its next date.
 
 ## Technicians
 
@@ -94,6 +96,17 @@ A Supabase Edge Function in `supabase/functions`. The daily job in the database 
 3. It reports back. Alerts that could not be sent are put back for the next run, for up to two days.
 
 Only people with a confirmed address and "Email me too" switched on get emails, and only about alerts they haven't read in the app.
+
+## Alerts on a device: `send-phone-alerts`
+
+The second Edge Function that the daily job calls, with the same secret. It uses Web Push, so it costs nothing and needs no account.
+
+1. On its first run it makes the site's key pair and gives it to the database. Browsers get the public half from `push_public_key()`.
+2. It asks the database for each person's unread warranty and reminder alerts from the last two days, with their devices.
+3. It sends each device one encrypted message for the day. `public/alerts.js`, the service worker, shows it.
+4. It reports back. Devices that are gone are forgotten, and alerts that reached no device wait for the next run.
+
+A device is tied to the login that turned it on, so logging out ends its alerts.
 
 ## Settings
 

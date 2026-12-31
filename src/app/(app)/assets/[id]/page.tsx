@@ -15,6 +15,7 @@ import { ServiceList } from "@/components/records/service-list";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fill, getMessages, plural } from "@/i18n";
+import { findInterval } from "@/lib/assets/input";
 import { COUNTED_RECORDS, getAsset, type AssetDetail } from "@/lib/assets/data";
 import { warrantyStatus, type WarrantyStatus } from "@/lib/assets/warranty";
 import { totalSpend } from "@/lib/dashboard/summary";
@@ -101,6 +102,14 @@ function EditLink({ id, children, focus }: { id: string; children: React.ReactNo
   return <Button asChild variant="outline"><Link href={`/assets/${id}/edit${focus ? `#${focus}` : ""}`}>{children}</Link></Button>;
 }
 
+/** "Every 6 months, next due 14/06/2027", or null without a running interval. */
+function serviceInterval(asset: AssetDetail) {
+  const interval = findInterval(asset);
+  if (!interval?.repeat_every || !interval.repeat_unit) return null;
+  const every = plural(app.reminders.every[interval.repeat_unit as keyof typeof app.reminders.every], interval.repeat_every);
+  return fill(t.serviceIntervalValue, { every, date: formatDate(interval.due_date) });
+}
+
 function Overview({ asset, today }: TabProps) {
   const hasCosts = asset.purchase_date || asset.purchase_price !== null || asset.service_records.length > 0;
   return (
@@ -115,6 +124,7 @@ function Overview({ asset, today }: TabProps) {
             ...(asset.purchase_date ? [row(t.age, age(asset.purchase_date, today))] : []),
             row(app.form.sellerName, asset.seller_name),
             row(app.form.purchaseLocation, asset.purchase_location),
+            row(t.serviceInterval, serviceInterval(asset)),
             row(app.form.condition, asset.condition && app.conditions[asset.condition as keyof typeof app.conditions]),
             row(t.addedOn, formatDate(asset.created_at)),
             row(t.assetId, asset.id),
@@ -218,11 +228,16 @@ function Warranty({ asset, today }: TabProps) {
 
 function Maintenance({ asset, today }: TabProps) {
   const reminders = asset.maintenance_reminders;
-  const add = <AddLink href={`/reminders/new?asset=${asset.id}`}>{app.reminders.add}</AddLink>;
+  const add = (
+    <>
+      {!serviceInterval(asset) && <AddLink href={`/assets/${asset.id}/edit#service_every`}>{t.serviceIntervalAdd}</AddLink>}
+      <AddLink href={`/reminders/new?asset=${asset.id}`}>{app.reminders.add}</AddLink>
+    </>
+  );
   if (reminders.length === 0) return <EmptyState icon={BellRing} title={t.maintenanceEmptyTitle} body={t.maintenanceEmptyBody}>{add}</EmptyState>;
   // What still needs doing comes first.
   const ordered = [...reminders.filter((reminder) => !reminder.completed_at), ...reminders.filter((reminder) => reminder.completed_at).reverse()];
-  return <div className="max-w-2xl space-y-5"><ReminderList reminders={ordered} today={today} t={app} />{add}</div>;
+  return <div className="max-w-2xl space-y-5"><ReminderList reminders={ordered} today={today} t={app} /><div className="flex flex-wrap gap-1.5">{add}</div></div>;
 }
 
 function Resale({ asset, today, passports }: TabProps & { passports: Passport[] }) {
