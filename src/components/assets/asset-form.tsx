@@ -16,6 +16,7 @@ import type { Category } from "@/lib/assets/data";
 import { formatFileSize } from "@/lib/assets/files";
 import { checkBill, discardUpload, preparePhoto, uploadFile, type FileProblem } from "@/lib/assets/upload";
 import { assetFields, checkAsset, conditions, type AssetField, type AssetInput, type AssetProblems } from "@/lib/assets/validation";
+import { warrantyEnd } from "@/lib/scan/form";
 import { AssetPhoto } from "./asset-photo";
 import { CategoryPicker } from "./category-picker";
 
@@ -56,6 +57,18 @@ export function AssetForm({ t, categories, householdId, today, initial, asset }:
   function change(field: AssetField, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
     setProblems((current) => ({ ...current, [field]: undefined }));
+  }
+
+  /** Covers one year from the purchase date. Without that date there is nothing to count from, so it asks for it. */
+  function setOneYearWarranty() {
+    const end = warrantyEnd(values.purchase_date, 12);
+    if (!end) {
+      setProblems((current) => ({ ...current, purchase_date: "needed_for_warranty" }));
+      document.getElementById("purchase_date")?.focus();
+      return;
+    }
+    change("warranty_start", values.purchase_date);
+    change("warranty_end", end);
   }
 
   function replaceChosen(kind: "photo" | "bill", next: Chosen | null) {
@@ -198,6 +211,10 @@ export function AssetForm({ t, categories, householdId, today, initial, asset }:
       </FormSection>
 
       <FormSection title={f.sections.warranty} intro={f.warrantyIntro}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:col-span-2">
+          <Button type="button" variant="outline" disabled={busy} aria-describedby="one-year-hint" onClick={setOneYearWarranty}>{f.oneYearWarranty}</Button>
+          <p id="one-year-hint" className="text-sm text-muted-foreground">{f.oneYearHint}</p>
+        </div>
         {text("warranty_start", f.warrantyStart, { type: "date" })}
         {text("warranty_end", f.warrantyEnd, { type: "date" })}
       </FormSection>
