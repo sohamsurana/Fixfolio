@@ -11,6 +11,7 @@ The migrations in `supabase/migrations` are the source of truth. `tests/db/acces
 - `technicians` and `technician_services` hold a technician's own profile. `access_permissions` holds each customer's consent. `resale_passports` holds each link to a buyer's report, with the report itself. `subscriptions` and `payments` wait for a payment provider.
 - `asset_categories` is a fixed list that anyone can read.
 - `notifications` holds the alerts that the daily job creates. `private.job_settings` and `private.job_runs` belong to that job, and the API can't reach them.
+- `push_devices` holds the browsers that asked for alerts. `save_push_device` accepts only the addresses of real push services, because the server sends to them.
 - `audit_logs` records changes. Triggers write it, and nobody can edit it through the API.
 
 ## Who can do what
@@ -25,6 +26,7 @@ The migrations in `supabase/migrations` are the source of truth. `tests/db/acces
 | Access permissions | Read; give and end through functions | Nothing |
 | Resale passports | Read, except the report and the link's hash; create and stop through functions | One report, with its link |
 | Notifications | Read, mark as read, delete own | Nothing |
+| Devices with alerts on | See that they exist, never their address or keys; add and remove through functions | Nothing |
 | Subscriptions, payments, activity log | Read | Nothing |
 | Contact messages | Send only | Send only |
 | Own account | Delete, right after typing the password | Nothing |

@@ -4,11 +4,12 @@ import { PageHeader } from "@/components/app/page-header";
 import { EmailSwitch } from "@/components/notifications/email-switch";
 import { MarkAllRead } from "@/components/notifications/mark-all-read";
 import { NotificationItem } from "@/components/notifications/notification-item";
+import { PhoneSwitch } from "@/components/notifications/phone-switch";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fill, getMessages, plural } from "@/i18n";
 import { requireViewer } from "@/lib/auth/viewer";
 import { formatDate } from "@/lib/format";
-import { countUnread, getEmailPreference, getNotifications, type NotificationRow } from "@/lib/notifications/data";
+import { countUnread, getEmailPreference, getNotifications, getPushKey, type NotificationRow } from "@/lib/notifications/data";
 
 const t = getMessages().app.notifications;
 export const metadata: Metadata = { title: t.title };
@@ -23,7 +24,7 @@ function wording({ kind, title, details }: NotificationRow) {
 }
 
 export default async function NotificationsPage() {
-  const [viewer, notifications, email, unread] = await Promise.all([requireViewer(), getNotifications(), getEmailPreference(), countUnread()]);
+  const [viewer, notifications, email, pushKey, unread] = await Promise.all([requireViewer(), getNotifications(), getEmailPreference(), getPushKey(), countUnread()]);
   return (
     <div className="max-w-3xl">
       <PageHeader title={t.title}>{unread > 0 && <MarkAllRead label={t.markAll} done={t.markedAll} failed={t.failed} />}</PageHeader>
@@ -42,7 +43,8 @@ export default async function NotificationsPage() {
           })}
         </ul>
       )}
-      <section className="mt-8">
+      <section className="mt-8 space-y-3">
+        <PhoneSwitch publicKey={pushKey} t={t.phone} />
         <EmailSwitch
           initial={email.wanted} label={t.email}
           hint={email.ready ? fill(t.emailHint, { email: viewer.email }) : t.emailNotReady}

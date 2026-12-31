@@ -10,7 +10,7 @@ import { emptyAsset } from "@/lib/assets/input";
 import { requireViewer } from "@/lib/auth/viewer";
 import { todayInIndia } from "@/lib/dates";
 
-const { form, common, conditions, scan } = getMessages().app;
+const { form, common, conditions, reminders, scan } = getMessages().app;
 export const metadata: Metadata = { title: form.newTitle };
 
 export default async function NewAssetPage() {
@@ -22,7 +22,7 @@ export default async function NewAssetPage() {
         <p className="min-w-0 flex-1 basis-60 text-sm leading-relaxed text-slate-600">{scan.fromForm}</p>
         <Button asChild variant="outline"><Link href="/assets/scan"><ScanLine aria-hidden />{scan.fromFormAction}</Link></Button>
       </div>
-      <AssetForm t={{ form, common, conditions }} categories={categories} householdId={viewer.household.id} today={todayInIndia()} initial={emptyAsset} />
+      <AssetForm t={{ form, common, conditions, reminders }} categories={categories} householdId={viewer.household.id} today={todayInIndia()} initial={emptyAsset} />
     </>
   );
 }

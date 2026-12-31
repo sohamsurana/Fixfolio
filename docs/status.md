@@ -9,6 +9,7 @@ Checked against the product specification when phase 7 was built.
 - **Assets:** add, edit, delete, photo, bill, six tabs, search and filters.
 - **Service history:** parts, charges, receipts, totals, filters, CSV download.
 - **Warranties, documents, maintenance reminders** and alerts in the app every morning.
+- **Service intervals:** how often an asset needs a service. The next date is worked out, and recording a service restarts it.
 - **Bill scanner** that reads photos and PDFs on the person's own device.
 - **Dashboard and spending charts**, all from saved records.
 - **Technicians:** invitations for one asset, time limits, approval of every record.
@@ -20,6 +21,7 @@ Checked against the product specification when phase 7 was built.
 | Feature | What it needs |
 | --- | --- |
 | Sign-up for people outside your Supabase team | An SMTP provider, such as Brevo's free plan, in Supabase's Authentication settings |
+| Alerts on phones and computers | The `send-phone-alerts` function deployed, and its address in the database. See the README |
 | Reminder emails | `BREVO_API_KEY`, `EMAIL_FROM` and `SITE_URL` as Edge Function secrets |
 | AI reading of bills | `OPENAI_API_KEY` on the server. OpenAI charges for it |
 

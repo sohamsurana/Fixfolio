@@ -68,8 +68,9 @@ update public.maintenance_reminders set created_at = now() - interval '60 days';
 update public.warranties set created_at = now() - interval '60 days';
 select private.create_due_notifications((now() at time zone 'Asia/Kolkata')::date);
 
--- The email function as the local database reaches it.
-update private.job_settings set email_function_url = 'http://supabase_kong_fixfolio:8000/functions/v1/send-reminder-emails';
+-- The email and phone alert functions as the local database reaches it.
+update private.job_settings set email_function_url = 'http://supabase_kong_fixfolio:8000/functions/v1/send-reminder-emails',
+  push_function_url = 'http://supabase_kong_fixfolio:8000/functions/v1/send-phone-alerts';
 
 -- A technician to try the other side with:
 --   technician@fixfolio.test  /  fixfolio-demo-1

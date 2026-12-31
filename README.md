@@ -22,6 +22,8 @@ Fixfolio is built in seven phases. All seven are built, except for payments.
 - Search from any page (press `/` on a keyboard), and filters for warranty, category, purchase year, service and recently added
 - Documents: bills, warranty cards and manuals for one asset or the whole home
 - Warranties: more than one for each asset, with cover, the warranty card and alerts before the end date
+- A service interval for each asset: the next service date is worked out, and starts again when a service is recorded
+- Alerts on a phone or computer, even when Fixfolio is closed, once [they are set up](#alerts-on-phones)
 - Maintenance reminders that can repeat, and notifications in the app every morning. Emails start once [Brevo is set up](#reminder-emails)
 - Technicians: invite one to a single asset with a private link, for as long as you choose, and approve or decline each record they send. They have their own area at `/provider`
 - Resale passports: a read-only copy of one asset's history for a buyer, with a link that expires and can be stopped. You see exactly what is shared before you agree
@@ -116,6 +118,21 @@ set email_function_url = 'https://your-project-ref.supabase.co/functions/v1/send
 
 The job runs in Supabase at 8:00 in the morning, Indian time, whether or not the site is deployed. To run it right away, use `select private.run_daily_reminders();` in the SQL editor, and see how it went with `select * from private.job_runs order by id desc;`. Running it twice never sends the same alert twice.
 
+## Alerts on phones
+
+Free, and without another account: they go through the push service of each person's own browser. Set it up once.
+
+1. Deploy the function: `npx supabase functions deploy send-phone-alerts`
+2. In the SQL editor, tell the daily job where it is, then run the job once, so that the function makes the site's keys:
+
+```sql
+update private.job_settings
+set push_function_url = 'https://your-project-ref.supabase.co/functions/v1/send-phone-alerts';
+select private.run_daily_reminders();
+```
+
+Each person then turns on "Alerts on this device" under Notifications or Settings. `select push_status, pushes_sent from private.job_runs order by id desc;` shows how each morning went. Never delete the keys in `private.job_settings`: every device would have to turn alerts on again.
+
 Supabase pauses free projects that nobody uses for a week, and the job stops with them.
 
 ## Database changes
@@ -169,7 +186,7 @@ Vercel's free plan is for personal, non-commercial use only: move to a paid plan
 | `src/config` | Prices, plan limits, categories and feature switches |
 | `src/content/legal.ts` | Privacy policy and terms |
 | `src/lib` | Login, asset, service, reminder and dashboard rules, Supabase clients, Indian number and date formats |
-| `supabase` | Migrations, the function that sends reminder emails, email templates, local settings and demo data |
+| `supabase` | Migrations, the functions that send reminder emails and phone alerts, email templates, local settings and demo data |
 | `docs` | [Database and access rules](docs/database.md), [server routes](docs/api.md), [what is and isn't done](docs/status.md) |
 
 **Colours.** `src/app/globals.css` holds every colour twice, for light and for dark, so use its names (`bg-card`, `text-muted-foreground`) and not a fixed colour. The slate scale is turned around in dark mode, so `text-slate-600` works in both. Large navy areas use `bg-band`, because `bg-primary` is pale in dark mode.
@@ -184,6 +201,7 @@ Vercel's free plan is for personal, non-commercial use only: move to a paid plan
 - A technician can't attach a photo or a bill to a record. The customer can add it under Documents.
 - With the email templates above, someone who signs up from an invitation has to open the link again after confirming their email.
 - There is no way to pay yet, so every feature, including the technician area, is free.
+- Alerts on phones have been tested against a stand-in for the browsers' push services. On an iPhone they don't work, because Safari allows them only for sites added to the home screen in a way that Fixfolio doesn't offer yet.
 - Alerts go out once a day. If a run is missed, the next one catches up on the past week.
 - Warranty and reminder dates follow Indian time.
 - The interface is in English only.

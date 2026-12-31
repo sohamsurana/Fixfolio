@@ -5,7 +5,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 
 export const REMINDER_COLUMNS =
-  "id, asset_id, title, due_date, repeat_every, repeat_unit, notify_days_before, estimated_cost, completed_at, last_done_on, kind";
+  "id, asset_id, title, due_date, repeat_every, repeat_unit, notify_days_before, estimated_cost, completed_at, last_done_on, kind, is_service_interval";
 
 /** Every maintenance reminder in the household, the nearest due date first. */
 export async function listReminders() {

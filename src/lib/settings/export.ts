@@ -30,16 +30,16 @@ const readHousehold = (supabase: Supabase, table: keyof typeof HOUSEHOLD_TABLES,
 export async function collectMyData() {
   const viewer = await requireViewer();
   const supabase = await createClient();
-  const own = (table: "notifications" | "subscriptions" | "payments") =>
+  const own = (table: "notifications" | "push_devices" | "subscriptions" | "payments") =>
     fetchAll<Record<string, unknown>>((from, to) =>
-      supabase.from(table as "notifications").select("*").eq("user_id", viewer.id).order("created_at").order("id").range(from, to));
+      supabase.from(table as "notifications").select((table === "push_devices" ? "id, created_at" : "*") as "*").eq("user_id", viewer.id).order("created_at").order("id").range(from, to));
 
   const tables = Object.keys(HOUSEHOLD_TABLES) as (keyof typeof HOUSEHOLD_TABLES)[];
-  const [profile, household, technician, notifications, subscriptions, payments, ...rows] = await Promise.all([
+  const [profile, household, technician, notifications, devices, subscriptions, payments, ...rows] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", viewer.id).single(),
     supabase.from("households").select("*").eq("id", viewer.household.id).single(),
     getTechnician(),
-    own("notifications"), own("subscriptions"), own("payments"),
+    own("notifications"), own("push_devices"), own("subscriptions"), own("payments"),
     ...tables.map((table) => readHousehold(supabase, table, viewer.household.id)),
   ]);
   const error = profile.error ?? household.error;
@@ -54,6 +54,8 @@ export async function collectMyData() {
     household: household.data,
     ...Object.fromEntries(tables.map((table, index) => [table, rows[index]])),
     notifications,
+    // Without the address and keys, which would let anyone who has the file send to the device.
+    alert_devices: devices,
     subscriptions,
     payments,
     technician: technician && { profile: technician, sent_records: await listSentRecords() },

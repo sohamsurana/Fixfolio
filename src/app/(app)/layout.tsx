@@ -4,6 +4,7 @@ import Link from "next/link";
 import { NotificationsLink, SideNav, TabBar } from "@/components/app/app-nav";
 import { AssetSearch } from "@/components/app/asset-search";
 import { Logo } from "@/components/logo";
+import { KeepDevice } from "@/components/notifications/keep-device";
 import { ThemePicker } from "@/components/settings/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/toaster";
@@ -55,6 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
       </div>
       <TabBar t={app.nav} theme={theme} isTechnician={isTechnician} />
+      <KeepDevice userId={viewer.id} />
       <Toaster />
     </div>
   );

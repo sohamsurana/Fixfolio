@@ -10,6 +10,7 @@ import { Notice } from "@/components/ui/notice";
 import { fill, getMessages } from "@/i18n";
 import { formatDate, formatINR } from "@/lib/format";
 import { listReminders } from "@/lib/reminders/data";
+import { intervalSettledBy } from "@/lib/reminders/interval";
 import { getSentRecord } from "@/lib/technicians/data";
 
 const { app } = getMessages();
@@ -21,6 +22,7 @@ export default async function ReviewRecordPage({ params }: PageProps<"/service-h
   const [record, reminders] = await Promise.all([getSentRecord(id), listReminders()]);
   if (!record) notFound();
   const { service, common, review } = app;
+  const open = reminders.filter((reminder) => reminder.asset_id === record.asset.id && !reminder.completed_at);
   const settled = record.approval_status === "approved" || record.approval_status === "rejected" ? t.settled[record.approval_status] : null;
 
   return (
@@ -45,7 +47,8 @@ export default async function ReviewRecordPage({ params }: PageProps<"/service-h
           <ReviewForm
             t={{ review, service, common }}
             record={{ id: record.id, version: record.updated_at, assetId: record.asset.id, nextServiceDate: record.next_service_date }}
-            reminders={reminders.filter((reminder) => reminder.asset_id === record.asset.id && !reminder.completed_at)}
+            reminders={open}
+            settles={intervalSettledBy(open, record)?.id}
           />
         )}
       </div>

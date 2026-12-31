@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getMessages } from "@/i18n";
 import { getAsset } from "@/lib/assets/data";
 import { assetToInput } from "@/lib/assets/input";
 import { findDocument, findUpload, removeFiles } from "@/lib/assets/storage";
@@ -9,6 +10,7 @@ import { requireViewer } from "@/lib/auth/viewer";
 import { todayInIndia } from "@/lib/dates";
 import { readFields } from "@/lib/forms/checks";
 import { billFields, checkBillDetails, type BillField } from "@/lib/documents/validation";
+import { intervalAlerts, serviceDueDate, type ServiceInterval } from "@/lib/reminders/interval";
 import { createClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -41,6 +43,29 @@ function saveBill(supabase: Supabase, householdId: string, assetId: string, bill
   return supabase.from("documents").insert({ household_id: householdId, asset_id: assetId, kind: "invoice", ...bill });
 }
 
+/** Keeps the one reminder that stands for the asset's service interval in step with the form. */
+async function saveInterval(supabase: Supabase, asset: { householdId: string; id: string; purchaseDate: string | null; purchaseBefore: string | null }, interval: ServiceInterval | null) {
+  const { data: saved, error } = await supabase
+    .from("maintenance_reminders")
+    .select("id, due_date, repeat_every, repeat_unit, last_done_on, completed_at")
+    .eq("asset_id", asset.id).eq("is_service_interval", true).maybeSingle();
+  if (error) return error;
+  // One that was changed to stop repeating has no interval on the form, so an empty form says nothing about it.
+  if (!interval) return saved?.repeat_every ? (await supabase.from("maintenance_reminders").delete().eq("id", saved.id)).error : null;
+  const values = {
+    repeat_every: interval.every, repeat_unit: interval.unit, last_done_on: interval.last, completed_at: null,
+    due_date: serviceDueDate(interval, asset.purchaseDate, todayInIndia(), saved ? { ...saved, purchaseDate: asset.purchaseBefore } : undefined),
+  };
+  const alerts = { notify_days_before: intervalAlerts(interval) };
+  if (!saved) {
+    return (await supabase.from("maintenance_reminders").insert({
+      ...values, ...alerts, household_id: asset.householdId, asset_id: asset.id, is_service_interval: true, title: getMessages().app.form.serviceTitle,
+    })).error;
+  }
+  const sameLength = saved.repeat_every === interval.every && saved.repeat_unit === interval.unit;
+  return (await supabase.from("maintenance_reminders").update(sameLength ? values : { ...values, ...alerts }).eq("id", saved.id)).error;
+}
+
 export async function createAsset(rawInput: AssetInput, rawFiles: AssetFiles): Promise<SaveResult> {
   const { household } = await requireViewer();
   const checked = checkAsset(readFields(rawInput, assetFields), todayInIndia());
@@ -61,13 +86,15 @@ export async function createAsset(rawInput: AssetInput, rawFiles: AssetFiles): P
   const { id } = created.data;
 
   const { start_date, end_date } = checked.warranty;
-  const [warranty, bill] = await Promise.all([
+  const purchaseDate = checked.asset.purchase_date;
+  const [warranty, bill, interval] = await Promise.all([
     start_date || end_date
       ? supabase.from("warranties").insert({ household_id: household.id, asset_id: id, start_date, end_date, source: files.warrantySource })
       : null,
     files.bill ? saveBill(supabase, household.id, id, files.bill) : null,
+    checked.service ? saveInterval(supabase, { householdId: household.id, id, purchaseDate, purchaseBefore: null }, checked.service) : null,
   ]);
-  const error = warranty?.error ?? bill?.error;
+  const error = warranty?.error ?? bill?.error ?? interval;
   if (error) {
     // All or nothing: a half-saved asset would come back as a duplicate on the next try.
     console.error("Asset details not saved", error.code);
@@ -106,7 +133,7 @@ export async function updateAsset(id: string, rawInput: AssetInput, rawFiles: As
   const supabase = await createClient();
   const [files, before] = await Promise.all([
     checkFiles(supabase, household.id, rawFiles),
-    supabase.from("assets").select("image_path").eq("id", id).eq("household_id", household.id).maybeSingle(),
+    supabase.from("assets").select("image_path, purchase_date").eq("id", id).eq("household_id", household.id).maybeSingle(),
   ]);
   if (!files || !before.data) return { ok: false };
 
@@ -120,6 +147,7 @@ export async function updateAsset(id: string, rawInput: AssetInput, rawFiles: As
   const error =
     updated.error ??
     (await saveWarranty(supabase, household.id, id, { ...checked.warranty, source: files.warrantySource })) ??
+    (await saveInterval(supabase, { householdId: household.id, id, purchaseDate: checked.asset.purchase_date, purchaseBefore: before.data.purchase_date }, checked.service)) ??
     (files.bill ? (await saveBill(supabase, household.id, id, files.bill)).error : null);
   if (error || !updated.data?.length) {
     console.error("Asset not updated", error?.code);

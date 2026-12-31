@@ -19,6 +19,12 @@ Android hides the address bar only when both sides name each other:
 
 If either is wrong or missing, the app still works, but shows an address bar.
 
+## Alerts
+
+`DelegationService` in the manifest lets the browser hand the site's alerts to this
+app, so they carry Fixfolio's name and icon, and Android asks for permission in its
+name. It came with version 1.1. In version 1.0, the browser shows them itself.
+
 ## The signing key
 
 Android installs an update only if it is signed with the same key as the app

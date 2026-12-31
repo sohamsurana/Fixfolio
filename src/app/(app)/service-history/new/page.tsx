@@ -28,7 +28,7 @@ export default async function NewServicePage({ searchParams }: PageProps<"/servi
           householdId={viewer.household.id}
           today={todayInIndia()}
           initial={{ ...blank, asset_id: known ?? (assets.length === 1 ? assets[0].id : ""), service_date: todayInIndia(), service_type: "routine_maintenance" }}
-          reminders={reminders.filter((reminder) => !reminder.completed_at).map(({ id, asset_id, title, due_date }) => ({ id, asset_id, title, due_date }))}
+          reminders={reminders.filter((reminder) => !reminder.completed_at).map(({ id, asset_id, title, due_date, is_service_interval, last_done_on }) => ({ id, asset_id, title, due_date, is_service_interval, last_done_on }))}
           backTo={known && `/assets/${known}?tab=service`}
         />
       )}

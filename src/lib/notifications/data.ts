@@ -28,6 +28,16 @@ export async function getEmailPreference() {
   return { wanted: profile.data!.email_notifications, ready: ready.data === true };
 }
 
+/** The key a browser needs to turn alerts on, or null while the site can't send them. */
+export async function getPushKey(): Promise<string | null> {
+  await requireViewer();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("push_public_key");
+  // An extra on its pages, so a failure only leaves the switch unavailable.
+  if (error) console.error("Phone alerts could not be checked", error.code);
+  return data ?? null;
+}
+
 export async function getNotifications() {
   const { id } = await requireViewer();
   const supabase = await createClient();
