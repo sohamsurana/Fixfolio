@@ -82,6 +82,19 @@ test("a tilted photo is read, and a bill can go to an asset that is already save
   expect([await count("assets", account.household), await count("documents", account.household)]).toEqual([1, 1]);
 });
 
+test("a sideways photo with a shadow is turned, cut out and read", async ({ page }) => {
+  test.slow();
+  const account = await createAccount();
+  await login(page, account.email);
+  await scan(page, "sideways-photo.jpg");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("LG 1.5 Ton 5 Star Split AC");
+  await expect(page.getByLabel("Serial number")).toHaveValue("402NAXJ1P482");
+  await expect(page.getByLabel("Purchase date")).toHaveValue("2025-03-14");
+  await expect(page.getByLabel("Price paid (₹)")).toHaveValue("38490");
+  await expect(page.getByLabel("Bill number")).toHaveValue("GE/2024-25/1042");
+  await expectToFit(page);
+});
+
 test("a bill with several things asks which one, and an unreadable one can be typed in", async ({ page }) => {
   const account = await createAccount();
   await login(page, account.email);

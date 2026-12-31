@@ -4,6 +4,8 @@ import type { PageSize, Place, Word } from "./types";
 export type Cell = Word & {
   /** The usual height of its letters, whatever specks are next to them. */
   height: number;
+  /** The least and the most that the picture shows its words below their place, on curled paper. */
+  bends: { from: number; to: number };
 };
 export type Row = { cells: Cell[]; text: string; page: number };
 
@@ -22,7 +24,7 @@ function median(values: number[]) {
 
 function toCells(words: Word[]): Cell[] {
   const height = median(words.map((word) => word.y1 - word.y0));
-  const cells: (Word & { scores: number[]; heights: number[] })[] = [];
+  const cells: (Word & { scores: number[]; heights: number[]; bends: Cell["bends"] })[] = [];
   for (const word of [...words].sort((a, b) => a.x0 - b.x0)) {
     const last = cells.at(-1);
     if (last && word.x0 - last.x1 <= height * CELL_GAP) {
@@ -30,11 +32,12 @@ function toCells(words: Word[]): Cell[] {
       last.text += word.x0 - last.x1 < height * 0.12 && word.confidence === 100 ? word.text : ` ${word.text}`;
       last.scores.push(word.confidence);
       last.heights.push(word.y1 - word.y0);
+      last.bends = { from: Math.min(last.bends.from, word.bend ?? 0), to: Math.max(last.bends.to, word.bend ?? 0) };
       last.x1 = Math.max(last.x1, word.x1);
       last.y0 = Math.min(last.y0, word.y0);
       last.y1 = Math.max(last.y1, word.y1);
     } else {
-      cells.push({ ...word, scores: [word.confidence], heights: [word.y1 - word.y0] });
+      cells.push({ ...word, scores: [word.confidence], heights: [word.y1 - word.y0], bends: { from: word.bend ?? 0, to: word.bend ?? 0 } });
     }
   }
   // A cell is only as reliable as its weakest word.
@@ -89,7 +92,10 @@ export function groupRows(words: Word[]): Row[] {
 export function placeOf(cells: Cell[], pages: PageSize[]): Place {
   const { page } = cells[0];
   const size = pages[page];
-  const same = cells.filter((cell) => cell.page === page);
+  const same = cells.filter((cell) => cell.page === page).map((cell) => {
+    const { from, to } = cell.bends;
+    return { ...cell, y0: cell.y0 + from, y1: cell.y1 + to };
+  });
   return {
     page,
     left: Math.min(...same.map((cell) => cell.x0)) / size.width,

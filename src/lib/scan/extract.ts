@@ -22,12 +22,27 @@ function reading<T>(context: Context, found: Found<T> | null | undefined, sure =
   };
 }
 
+/** Receipt printers leave wide gaps, so "Bill" and "No:" can end up as two cells. This puts such a label back together. */
+function joinLabel(cells: Cell[], label: RegExp): Cell[] {
+  if (cells.some((cell) => label.test(cell.text))) return cells;
+  const at = cells.findIndex((cell, i) => cells[i + 1] && cells[i + 1].x0 - cell.x1 < cell.height * 2 && label.test(`${cell.text} ${cells[i + 1].text}`));
+  if (at < 0) return cells;
+  const [a, b] = [cells[at], cells[at + 1]];
+  const joined: Cell = {
+    ...a, text: `${a.text} ${b.text}`, confidence: Math.min(a.confidence, b.confidence),
+    x1: b.x1, y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1),
+    bends: { from: Math.min(a.bends.from, b.bends.from), to: Math.max(a.bends.to, b.bends.to) },
+  };
+  return cells.toSpliced(at, 2, joined);
+}
+
 /**
  * Finds a label and reads what belongs to it: after it in the same cell, in the
  * cells to its right, or just below it. `read` says whether the text is an answer.
  */
 function findLabelled<T>(rows: Row[], label: RegExp, read: (text: string) => T | null, { below = true } = {}): Found<T> | null {
-  for (const [index, row] of rows.entries()) {
+  for (const [index, { cells }] of rows.entries()) {
+    const row = { cells: joinLabel(cells, label) };
     for (const [position, cell] of row.cells.entries()) {
       const match = label.exec(cell.text);
       if (!match) continue;
@@ -39,8 +54,9 @@ function findLabelled<T>(rows: Row[], label: RegExp, read: (text: string) => T |
         if (value) return { value, cells: [cell, next], confidence: Math.min(cell.confidence, next.confidence) };
       }
       if (!below || rest) continue;
-      const under = rows[index + 1]?.cells.find((item) =>
-        item.page === cell.page && item.x0 < cell.x1 && item.x1 > cell.x0 && item.y0 - cell.y1 < cell.height * 2.5);
+      // Text in the column beside it can sit at a height in between, so the next line isn't always the one below.
+      const under = rows.slice(index + 1, index + 4).flatMap((next) => next.cells).find((item) =>
+        item.page === cell.page && item.x0 < cell.x1 && item.x1 > cell.x0 && item.y0 - cell.y1 < cell.height * 3);
       const value = under && read(under.text);
       if (value) return { value, cells: [cell, under], confidence: Math.min(cell.confidence, under.confidence) };
     }
@@ -171,17 +187,26 @@ function findTableItems(context: Context): Item[] {
   const { rows } = context;
   const headerIndex = rows.findIndex((row) => DESCRIPTION.test(row.text) && HEADER_WORDS.filter((word) => word.test(row.text)).length >= 2 && row.cells.length >= 2);
   if (headerIndex < 0) return [];
-  const header = rows[headerIndex];
-  const position = header.cells.findIndex((cell) => DESCRIPTION.test(cell.text));
+  // On paper that isn't quite flat, one line of headings can come out as two.
+  const next = rows[headerIndex + 1];
+  const split = next && next.page === rows[headerIndex].page && HEADER_WORDS.filter((word) => word.test(next.text)).length >= 2 && rowAmounts(context, next).length === 0
+    && next.cells.every((cell) => rows[headerIndex].cells.every((other) => cell.x0 >= other.x1 || cell.x1 <= other.x0));
+  const header = split ? { ...next, cells: [...rows[headerIndex].cells, ...next.cells].sort((a, b) => a.x0 - b.x0) } : rows[headerIndex];
+  // Some shops print the kind of product in one column and its name in the next.
+  const named = header.cells.findIndex((cell) => /\b(description|particulars?)\b/i.test(cell.text));
+  const position = named >= 0 ? named : header.cells.findIndex((cell) => DESCRIPTION.test(cell.text));
   const column = header.cells[position];
   const nextColumn = header.cells[position + 1]?.x0 ?? Infinity;
-  const inColumn = (cell: Cell) => cell.x0 < nextColumn - column.height * 0.5 && cell.x1 > column.x0 - column.height && /[a-z]{2}/i.test(cell.text);
+  // A heading is often centred over names that start further left.
+  const before = header.cells[position - 1]?.x1 ?? 0;
+  const inColumn = (cell: Cell) => cell.x0 < nextColumn - column.height * 0.5 && (cell.x1 > column.x0 - column.height || cell.x0 > before) && /[a-z]{2}/i.test(cell.text)
+    && !/^(s[lr]?\.? ?)?no\.?$/i.test(cell.text);
 
   // What a product came to is under the last money column. An amount from another column would be the wrong one.
   const lastColumn = header.cells.findLast((cell) => /amount|total|price|value|rate/i.test(cell.text));
 
   const items: Item[] = [];
-  for (const row of rows.slice(headerIndex + 1)) {
+  for (const row of rows.slice(headerIndex + (split ? 2 : 1))) {
     if (row.page !== header.page || endsTable(row)) break;
     const cells = row.cells.filter(inColumn);
     const price = rowAmounts(context, row).filter(({ cell }) => !cells.includes(cell) && (!lastColumn || cell.x1 > lastColumn.x0 - cell.height)).at(-1) ?? null;
@@ -204,12 +229,16 @@ function findTableItems(context: Context): Item[] {
 function findReceiptItems(context: Context): Item[] {
   const { rows } = context;
   const end = rows.findIndex((row) => endsTable(row) && rowAmounts(context, row).length > 0);
-  return rows.slice(0, end < 0 ? 0 : end).flatMap((row) => {
+  return rows.slice(0, end < 0 ? 0 : end).flatMap((row, index) => {
     const price = rowAmounts(context, row).at(-1);
     const [first] = row.cells;
     if (!price || row.cells.length < 2 || price.cell === first || !/[a-z]{3}/i.test(first.text)) return [];
     if (NOT_PRODUCT.test(row.text) || /^qty\b/i.test(first.text)) return [];
-    return [{ name: "", nameCells: [first], rows: [row], price }];
+    // A long name carries on below, with nothing beside it.
+    const [more, ...beside] = rows[index + 1]?.cells ?? [];
+    const wraps = more && beside.length === 0 && Math.abs(more.x0 - first.x0) < first.height && more.y0 - first.y1 < first.height
+      && /^[a-z][a-z -]{2,}$/i.test(more.text) && more.confidence >= SURE_CONFIDENCE && !NOT_PRODUCT.test(more.text) && !EXTRA_LINE.test(more.text) && !endsTable(rows[index + 1]);
+    return [{ name: "", nameCells: wraps ? [first, more] : [first], rows: [row], price }];
   });
 }
 
@@ -241,6 +270,20 @@ const MODEL = /\bmodel\b(\s*(no|number|name|code|id))?\b\.?/i;
 const SERIAL = /\b(serial|sr|sl)\b\.?\s*(no|number|num)?\b\.?|\bs\/n\b/i;
 const IMEI = /\bimei\b\s*(no|number|1)?\b\.?(\s*\/\s*serial( no)?)?/i;
 
+/** In a narrow column the number can land a line or two below "IMEI/Serial No:". */
+function findWrappedSerial(rows: Row[]): Found<string> | null {
+  for (const [index, row] of rows.entries()) {
+    const label = row.cells.find((cell) => /\b(serial|imei)\b[^\d]*$/i.test(cell.text));
+    if (!label) continue;
+    for (const below of rows.slice(index + 1, index + 3)) {
+      const cell = below.cells.find((item) => Math.abs(item.x0 - label.x0) < label.height * 2);
+      const value = cell && !/\s/.test(cell.text) ? readCode(8)(cell.text) : null;
+      if (value) return { value, cells: [label, cell!], confidence: Math.min(label.confidence, cell!.confidence) };
+    }
+  }
+  return null;
+}
+
 function readProduct(context: Context, item: Item, only: boolean, total: Reading<number> | null): ProductReading {
   const search = only ? [...item.rows, ...context.rows] : item.rows;
   const nameConfidence = Math.min(...item.nameCells.map((cell) => cell.confidence));
@@ -250,7 +293,7 @@ function readProduct(context: Context, item: Item, only: boolean, total: Reading
   const knownBrand = findBrand(item.name);
   const code = codeInName(item.nameCells.map((cell) => cell.text).join(" "));
   const labelledModel = findLabelled(search, MODEL, readCode(3), { below: false });
-  const serial = findLabelled(search, SERIAL, readCode(6), { below: false });
+  const serial = findLabelled(search, SERIAL, readCode(6), { below: false }) ?? findWrappedSerial(item.rows);
   const imei = serial ? null : findLabelled(search, IMEI, (text) => /^\d{15}\b/.exec(text.replace(/(?<=\d) (?=\d)/g, ""))?.[0] ?? null, { below: false });
   const slug = categoryWords.find(([, words]) => words.test(item.name))?.[0];
 
@@ -258,7 +301,7 @@ function readProduct(context: Context, item: Item, only: boolean, total: Reading
   const lineCheck = item.price && total && variants(item.price.amount).includes(total.value);
   return {
     // One word is seldom a whole name: the rest of the line may have been missed.
-    name: reading(context, name, item.name.includes(" ")),
+    name: reading(context, name, item.name.includes(" "), context.fromPhoto ? SURE_CODE_CONFIDENCE : SURE_CONFIDENCE),
     brand: knownBrand ? reading(context, { ...name, value: knownBrand }) : reading(context, labelledBrand),
     model: labelledModel ? reading(context, labelledModel, true, SURE_CODE_CONFIDENCE) : code ? reading(context, { ...name, value: code }, false) : null,
     serial: reading(context, serial, true, SURE_CODE_CONFIDENCE) ?? reading(context, imei, true, SURE_CODE_CONFIDENCE),
@@ -271,13 +314,17 @@ function readProduct(context: Context, item: Item, only: boolean, total: Reading
 
 // The shop ----------------------------------------------------------------------
 
-const SHOP_WORDS = /\b(electronics?|electricals?|pvt|private|ltd|limited|llp|stores?|traders?|trading|enterprises?|appliances?|agency|agencies|mart|retail|digital|sales|showroom|furniture|mobiles?|communications?|world|emporium|bros|brothers|sons|company|co)\b/i;
-const NOT_SHOP = /invoice|\bbill\b|supply|cash memo|\bmemo\b|estimate|receipt|quotation|original|duplicate|triplicate|recipient|gst|\bpan\b|phone|\bph\b|\btel\b|mobile no|email|@|www\.|\.com|\bdate\b|\bdated\b|order|customer|page \d|\d{6}|ship to|billing|shipping|buyer|\broad\b|\bstreet\b|nagar|\bplot\b|\bfloor\b/i;
+const SHOP_WORDS = /\b(electronics?|electricals?|pvt|private|ltd|limited|llp|stores?|traders?|trading|enterprises?|appliances?|agency|agencies|mart|retail|digital|sales|showroom|furniture|mobiles?|computers?|communications?|world|emporium|bros|brothers|sons|company|co)\b/i;
+const NOT_SHOP = /^\d{2}[A-Z]{5}|invoice|\bbill\b|supply|cash memo|\bmemo\b|estimate|receipt|quotation|original|duplicate|triplicate|recipient|gst|\bpan\b|phone|\bph\b|\btel\b|mobile no|email|@|www\.|\.com|\bdate\b|\bdated\b|order|customer|page \d|\d{6}|ship to|billing|shipping|buyer|\broad\b|\bstreet\b|nagar|\bplot\b|\bfloor\b/i;
 
 function findMerchant(context: Context, items: Item[]): Reading | null {
   const { rows } = context;
-  const readName = (text: string) => (/[a-z]{3}/i.test(text) && !NOT_SHOP.test(text) ? text.replace(/[\s,;:.*]+$/, "").slice(0, 200) : null);
-  const labelled = findLabelled(rows, /\b(sold by|seller|supplier|merchant)( name)?\b/i, readName);
+  // Tally, which many shops bill with, adds "(from 1-Apr-2024)" to the shop's name.
+  const readName = (whole: string) => {
+    const text = whole.replace(/\s*-?\s*\(\s*from\b.*$/i, "");
+    return /[a-z]{3}/i.test(text) && !NOT_SHOP.test(text) ? text.replace(/[\s,;:.*-]+$/, "").slice(0, 200) : null;
+  };
+  const labelled = findLabelled(rows, /\b(s?old by|seller|supplier|merchant)( name)?\b/i, readName);
   if (labelled) return reading(context, labelled);
   const signed = findLabelled(rows, /^for\b(?=\s+(m\/s\.? )?[A-Z])/i, (text) => (SHOP_WORDS.test(text) ? readName(text.replace(/^m\/s\.? /i, "")) : null), { below: false });
 
@@ -292,6 +339,16 @@ function findMerchant(context: Context, items: Item[]): Reading | null {
 }
 
 // Everything together --------------------------------------------------------------
+
+function findInvoiceNumber(context: Context): Reading | null {
+  const found = findLabelled(context.rows, /\b(tax )?(invoice|bill|receipt|memo)\s*(no|number|num|id|#)\b\.?|\b(invoice|bill|receipt)\s*#/i, readCode(1));
+  // On a photo, a very short number may be the end of a longer one.
+  if (found) return reading(context, found, !context.fromPhoto || found.value.length > 3, SURE_CODE_CONFIDENCE);
+  if (!context.fromPhoto) return null;
+  // The small "No:" is the first thing to get lost in a blurred photo.
+  const bare = findLabelled(context.rows, /\b(invoice|bill)$/i, (text) => (findDate(text) || findAmounts(text, { fromPhoto: true }).length > 0 ? null : readCode(4)(text)), { below: false });
+  return reading(context, bare, false);
+}
 
 function findPurchaseDate(context: Context): Reading | null {
   const labels = [/\b(invoice|bill|purchase|memo|receipt)\s*(date|dt)\b\.?/i, /\bdated?\b/i, /\border(ed)? (date|on)\b/i];
@@ -334,7 +391,7 @@ export function extractBill(words: Word[], pages: PageSize[], { today, fromPhoto
   const warranty = findWarranty(context);
   return {
     merchant: findMerchant(context, items),
-    invoiceNumber: reading(context, findLabelled(context.rows, /\b(tax )?(invoice|bill|receipt|memo)\s*(no|number|num|id|#)\b\.?|\b(invoice|bill|receipt)\s*#/i, readCode(1)), true, SURE_CODE_CONFIDENCE),
+    invoiceNumber: findInvoiceNumber(context),
     purchaseDate: findPurchaseDate(context),
     total: total?.total ?? null,
     tax: findTax(context, total, items),

@@ -71,6 +71,40 @@ describe("reading a bill", () => {
   });
 });
 
+describe("reading a bill from a photo", () => {
+  // The layout of Tally, with answers under their labels and an address line in between.
+  const tally: [number, string][][] = [
+    [[500, "Invoice No."], [760, "Dated"]],
+    [[40, "Sample Computers - (from 1-Apr-2024 )"]],
+    [[500, "2087"], [760, "12-Sep-25"]],
+    [[200, "Description of Goods"], [860, "Amount"]],
+    [[520, "HSN/SAC"], [620, "Quantity"], [740, "Rate"]],
+    [[60, "WIRELESS MOUSE-COSMICBYTE"], [520, "847160"], [620, "1"], [740, "NO"], [860, "2,000.00"]],
+    [[80, "COMET"]],
+    [[400, "Total"], [860, "2,360.00"]],
+    [[40, "Indian Rupees Two Thousand Three Hundred Sixty Only"]],
+  ];
+  it("finds answers under their labels, and headings that came out as two lines", () => {
+    const bill = read(tally, true);
+    expect(bill).toMatchObject({
+      merchant: { value: "Sample Computers" }, invoiceNumber: { value: "2087" }, purchaseDate: { value: "2025-09-12" }, total: { value: 2360 },
+    });
+    expect(bill.products).toMatchObject([{ name: { value: "WIRELESS MOUSE-COSMICBYTE COMET" }, brand: { value: "Cosmic Byte" }, price: { value: 2360 } }]);
+  });
+  it("puts a label back together, and finds a number that wrapped", () => {
+    const bill = read([
+      [[40, "Bill"], [85, "No:"], [130, "VS-88213"]],
+      [[40, "Product"], [200, "Description"], [560, "Qty"], [860, "Total"]],
+      [[40, "Televisions"], [200, "Samsung 43 inch Smart TV"], [560, "1"], [860, "28,990.00"]],
+      [[200, "IMEI/Serial No:"]],
+      [[200, "0B7C3NEX500217"]],
+      [[40, "Grand Total"], [860, "28,990.00"]],
+    ], true);
+    expect(bill.invoiceNumber?.value).toBe("VS-88213");
+    expect(bill.products).toMatchObject([{ name: { value: "Samsung 43 inch Smart TV" }, serial: { value: "0B7C3NEX500217" } }]);
+  });
+});
+
 describe("filling the form", () => {
   const categories = [{ id: "cat-ac", slug: "air-conditioners" }];
   it("copies the bill and leaves the rest blank", () => {

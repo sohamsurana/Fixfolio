@@ -179,7 +179,7 @@ Vercel's free plan is for personal, non-commercial use only: move to a paid plan
 - The privacy policy and terms are drafts. Have a lawyer review them before launch.
 - Contact form messages are saved in the `contact_messages` table. Read them in the Supabase table editor; nothing is emailed yet.
 - Reminder emails have only been tested against a stand-in for Brevo, never with a real account.
-- The bill scanner has only been tested on made-up bills. It reads English print, not handwriting or Hindi, and only the first 3 pages. A PDF from the shop reads best; from a photo, expect to correct some details.
+- The bill scanner has been tested on made-up bills, photographed in many ways by a script, and on one real photo. It finds the paper, straightens it and turns it the right way up, but a blurred or strongly curled bill still loses details. It reads English print, not handwriting or Hindi, and only the first 3 pages. A PDF from the shop reads best.
 - News about technicians and their records appears in the app only. It is not emailed.
 - A technician can't attach a photo or a bill to a record. The customer can add it under Documents.
 - With the email templates above, someone who signs up from an invitation has to open the link again after confirming their email.
