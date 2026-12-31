@@ -1,7 +1,7 @@
 /** Names the bill scanner looks for. Only a help for reading: any brand can be typed in, and none is endorsed. */
 export const knownBrands = [
   "Acer", "Aquaguard", "AO Smith", "A.O. Smith", "Apple", "Asus", "Atomberg", "Bajaj", "Blue Star", "Blue Pure", "boAt", "Bosch", "Bose", "BPL", "Butterfly",
-  "Canon", "Carrier", "Crompton", "Daikin", "Dell", "Duroflex", "Dyson", "Electrolux", "Elica", "Epson", "Eureka Forbes", "Exide", "Faber", "Godrej",
+  "Canon", "Carrier", "Cosmic Byte", "Crompton", "Daikin", "Dell", "Duroflex", "Dyson", "Electrolux", "Elica", "Epson", "Eureka Forbes", "Exide", "Faber", "Godrej",
   "Google", "Haier", "Havells", "Hindware", "Hisense", "Hitachi", "Honor", "HP", "IFB", "Infinix", "iQOO", "JBL", "Kaff", "Kelvinator", "Kent", "Kenstar",
   "Kutchina", "Lenovo", "LG", "Livpure", "Lloyd", "Luminous", "Marshall", "Microtek", "Microsoft", "Midea", "Mitsubishi", "Morphy Richards", "Motorola",
   "MSI", "Nikon", "Nilkamal", "Nokia", "Nothing", "O General", "Onida", "OnePlus", "Oppo", "Orient", "Panasonic", "Philips", "Pigeon", "Poco", "Prestige",

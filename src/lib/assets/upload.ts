@@ -10,6 +10,28 @@ export function checkBill(file: File): FileProblem | null {
   return file.size > BILL_MAX_BYTES || file.size === 0 ? "bill_size" : null;
 }
 
+/** Some phone cameras save photos above the size limit. Those are made smaller, still sharp enough to read. */
+export async function shrinkBill(file: File): Promise<File> {
+  if (file.size <= BILL_MAX_BYTES || !file.type.startsWith("image/")) return file;
+  try {
+    const image = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, Math.sqrt(12_500_000 / (image.width * image.height)));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
+  } catch {
+    return file;
+  }
+}
+
 /**
  * Makes a phone photo small enough for a slow connection. Drawing it again also
  * drops hidden data such as the place where it was taken.

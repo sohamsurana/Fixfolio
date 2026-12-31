@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { fill, type Messages } from "@/i18n";
 import type { AssetName, Category } from "@/lib/assets/data";
-import { checkBill, type FileProblem } from "@/lib/assets/upload";
+import { checkBill, shrinkBill, type FileProblem } from "@/lib/assets/upload";
 import { extractBill } from "@/lib/scan/extract";
 import { readBill, ScanError, type ScannedBill, type ScanProblem, type ScanProgress } from "@/lib/scan/read-file";
 import type { BillReading } from "@/lib/scan/types";
@@ -20,7 +20,7 @@ type Step =
   | { name: "choose"; problem?: FileProblem }
   | { name: "reading"; file: File; progress: ScanProgress }
   | { name: "failed"; file: File; problem: ScanProblem }
-  | { name: "review"; file: File; scanned: ScannedBill; bill: BillReading; turns: number };
+  | { name: "review"; file: File; scanned: ScannedBill; bill: BillReading };
 
 const releasePictures = (scanned: ScannedBill) => scanned.pages.forEach((page) => URL.revokeObjectURL(page.image));
 
@@ -46,7 +46,7 @@ export function ScanFlow({ t, categories, assets, householdId, today, aiReady }:
     }
   }, [step.name]);
 
-  async function start(file: File, turns = 0) {
+  async function start(file: File, turns?: number) {
     running.current?.abort();
     const controller = new AbortController();
     running.current = controller;
@@ -60,15 +60,16 @@ export function ScanFlow({ t, categories, assets, householdId, today, aiReady }:
       if (controller.signal.aborted) return releasePictures(scanned);
       if (pictures.current) releasePictures(pictures.current);
       pictures.current = scanned;
-      setStep({ name: "review", file, scanned, turns, bill: extractBill(scanned.words, scanned.pages, { today, fromPhoto: scanned.fromPhoto }) });
+      setStep({ name: "review", file, scanned, bill: extractBill(scanned.words, scanned.pages, { today, fromPhoto: scanned.fromPhoto }) });
     } catch (error) {
       if (controller.signal.aborted) return;
       setStep({ name: "failed", file, problem: error instanceof ScanError ? error.problem : "failed" });
     }
   }
 
-  function choose(file: File | undefined) {
-    if (!file) return;
+  async function choose(chosen: File | undefined) {
+    if (!chosen) return;
+    const file = await shrinkBill(chosen);
     const problem = checkBill(file);
     if (problem) setStep({ name: "choose", problem });
     else void start(file);
@@ -85,7 +86,7 @@ export function ScanFlow({ t, categories, assets, householdId, today, aiReady }:
         key={step.scanned.pages[0].image}
         t={t} headingRef={heading} file={step.file} scanned={step.scanned} read={step.bill}
         categories={categories} assets={assets} householdId={householdId} today={today} aiReady={aiReady}
-        onTurn={() => void start(step.file, (step.turns + 1) % 4)} onReset={reset}
+        onTurn={() => void start(step.file, (step.scanned.turns + 1) % 4)} onReset={reset}
       />
     );
   }
@@ -123,7 +124,7 @@ export function ScanFlow({ t, categories, assets, householdId, today, aiReady }:
   return (
     <div className="grid items-start gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div>
-        <ChooseBill t={s} problem={step.problem && t.form.fileProblems[step.problem]} onFile={choose} />
+        <ChooseBill t={s} problem={step.problem && t.form.fileProblems[step.problem]} onFile={(file) => void choose(file)} />
         <p className="mt-4"><Link href="/assets/new" className="inline-block py-2 text-sm font-medium text-brand hover:underline">{s.manual}</Link></p>
       </div>
       <div className="space-y-6 text-sm leading-relaxed">
